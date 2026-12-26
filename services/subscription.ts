@@ -30,8 +30,8 @@ export async function obterAssinatura(): Promise<Assinatura | null> {
 }
 
 /** Endereço da página da empresa de pagamentos onde o cartão é cadastrado. */
-export async function iniciarCartao(): Promise<string> {
-  const { url } = await apiFetch<{ url: string }>("/assinatura/cartao", { method: "POST" });
+export async function iniciarCartao(telefone?: string): Promise<string> {
+  const { url } = await apiFetch<{ url: string }>("/assinatura/cartao", { method: "POST", body: { telefone } });
   return url;
 }
 

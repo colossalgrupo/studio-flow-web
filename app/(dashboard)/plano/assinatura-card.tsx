@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth/context";
+import { formatarTelefone } from "@/lib/telefone";
 import { formatCurrency } from "@/lib/utils";
 import {
   cancelarPlano,
@@ -60,6 +61,7 @@ export function AssinaturaCard({
   const [cancelando, setCancelando] = useState(false);
   const [confirmacao, setConfirmacao] = useState("");
   const [copiado, setCopiado] = useState(false);
+  const [telefone, setTelefone] = useState("");
 
   const { status, pix } = assinatura;
   const podePagar = status !== "PAUSADA" && status !== "CANCELADA";
@@ -94,7 +96,7 @@ export function AssinaturaCard({
               disabled={executando !== null}
               onClick={() =>
                 executar("cartao", async () => {
-                  window.location.assign(await iniciarCartao());
+                  window.location.assign(await iniciarCartao(telefone || undefined));
                 })
               }
             >
@@ -138,6 +140,18 @@ export function AssinaturaCard({
             </Button>
           )}
         </div>
+
+        {/* Só aparece quando o cadastro do negócio não tem um celular aceito. */}
+        {(telefone || erro?.includes("telefone")) && (
+          <Input
+            aria-label="Celular com DDD"
+            type="tel"
+            placeholder="Celular com DDD: (11) 98765-4321"
+            maxLength={15}
+            value={telefone}
+            onChange={(e) => setTelefone(formatarTelefone(e.target.value))}
+          />
+        )}
 
         {pix && podePagar && (
           <div className="flex flex-col items-center gap-3 rounded-xl border border-border p-4 text-center">

@@ -9,6 +9,7 @@ import { Field, Input, Select } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth/context";
 import { formatarCpfCnpj, validarCpfCnpj } from "@/lib/documento";
+import { formatarTelefone } from "@/lib/telefone";
 import { criarEstabelecimento } from "@/services/establishment";
 import { listarPlanos, trocarPlano } from "@/services/plans";
 import { obterAssinatura } from "@/services/subscription";
@@ -50,6 +51,7 @@ export default function OnboardingPage() {
   const [estado, setEstado] = useState("SP");
   const [cep, setCep] = useState("");
   const [cpfCnpj, setCpfCnpj] = useState("");
+  const [telefone, setTelefone] = useState("");
   const [erroCpfCnpj, setErroCpfCnpj] = useState<string | null>(null);
   const [faturamentoMensal, setFaturamentoMensal] = useState(0);
   const [dataNascimento, setDataNascimento] = useState("");
@@ -100,6 +102,7 @@ export default function OnboardingPage() {
         faturamentoMensal,
         dataNascimento: ehCnpj ? undefined : dataNascimento,
         companyType: ehCnpj ? companyType : undefined,
+        telefone,
       });
       // O estabelecimento sempre nasce no plano Standard — só troca se a pessoa escolheu outro.
       const planoEscolhido = planos.find((p) => p.id === planoSelecionadoId);
@@ -174,6 +177,19 @@ export default function OnboardingPage() {
               ))}
             </div>
           </div>
+
+          <Field label="Celular com DDD">
+            <Input
+              required
+              type="tel"
+              autoComplete="tel-national"
+              value={telefone}
+              onChange={(e) => setTelefone(formatarTelefone(e.target.value))}
+              placeholder="(11) 98765-4321"
+              maxLength={15}
+              pattern="\(\d{2}\) \d{4,5}-\d{4}"
+            />
+          </Field>
 
           <p className="pt-2 text-sm font-medium text-foreground">Endereço</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

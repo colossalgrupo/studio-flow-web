@@ -22,6 +22,7 @@ export interface NovoEstabelecimentoInput {
   faturamentoMensal: number;
   dataNascimento?: string;
   companyType?: TipoEmpresa;
+  telefone?: string;
 }
 
 function paraEstabelecimento(e: BackendEstabelecimento): Estabelecimento {
