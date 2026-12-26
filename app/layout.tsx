@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Studio Flow | Painel do negócio",
-  description: "Painel de gestão para profissionais de beleza e bem-estar do Studio Flow.",
+  title: "Studio Schedulle | Painel do negócio",
+  description: "Painel de gestão para profissionais de beleza e bem-estar do Studio Schedulle.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

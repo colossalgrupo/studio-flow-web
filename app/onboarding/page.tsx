@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -124,9 +125,7 @@ export default function OnboardingPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-2xl">
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-accent text-lg font-bold text-accent-foreground">
-            SF
-          </div>
+          <Image src="/brand/mark.svg" alt="" width={58} height={48} className="mx-auto mb-3" />
           <h1 className="text-2xl font-semibold tracking-tight">Vamos cadastrar seu negócio</h1>
           <p className="mt-1 text-sm text-muted">
             Só falta isso pra você começar a usar o Studio Schedulle. Leva menos de 2 minutos.

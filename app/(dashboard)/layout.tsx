@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { LogOut, Menu, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -97,10 +98,8 @@ function BrandHeader({ negocio, compact = false }: { negocio: string; compact?: 
   return (
     <div className={compact ? "" : "p-5"}>
       <div className="flex items-center gap-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-sm font-bold text-accent-foreground">
-          SF
-        </div>
-        <span className="text-lg font-semibold tracking-tight">Studio Flow</span>
+        <Image src="/brand/mark.svg" alt="" width={38} height={32} />
+        <span className="text-lg font-semibold tracking-tight">Studio Schedulle</span>
       </div>
       <p className="mt-1 truncate text-xs text-muted">{negocio}</p>
     </div>

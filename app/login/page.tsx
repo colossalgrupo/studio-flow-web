@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
@@ -48,10 +49,9 @@ function LoginForm() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-accent text-lg font-bold text-accent-foreground">
-            SF
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight">Studio Flow</h1>
+          <Image src="/brand/logo.svg" alt="" width={144} height={130} className="mx-auto mb-3 dark:hidden" />
+          <Image src="/brand/logo-on-dark.svg" alt="" width={144} height={130} className="mx-auto mb-3 hidden dark:block" />
+          <h1 className="sr-only">Studio Schedulle</h1>
           <p className="mt-1 text-sm text-muted">Painel de gestão para o seu negócio</p>
         </div>
 
