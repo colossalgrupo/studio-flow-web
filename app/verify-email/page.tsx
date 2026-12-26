@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -43,9 +44,7 @@ function VerifyEmailContent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm text-center">
-        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-accent text-lg font-bold text-accent-foreground mx-auto">
-          SF
-        </div>
+        <Image src="/brand/mark.svg" alt="" width={58} height={48} className="mx-auto mb-3" />
         {erro ? (
           <div className="rounded-xl border border-border bg-surface p-6">
             <div className="flex items-start gap-2 rounded-lg bg-danger/10 p-3 text-left text-sm text-danger">

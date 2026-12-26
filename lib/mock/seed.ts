@@ -66,7 +66,7 @@ export const PROFISSIONAIS: Profissional[] = [
     cpf: "123.456.789-00",
     email: "juliana.ramos@studioflow.app",
     telefone: "(11) 98221-3345",
-    avatarCor: "#0F6B5C",
+    avatarCor: "#0A7A33",
     especialidades: ["Corte feminino", "Coloração", "Escova"],
     contaBancaria: {
       banco: "Nubank",
@@ -135,7 +135,7 @@ export const PROFISSIONAIS: Profissional[] = [
     cpf: "321.654.987-00",
     email: "rafael.costa@studioflow.app",
     telefone: "(11) 95521-7743",
-    avatarCor: "#0F6B5C",
+    avatarCor: "#0A7A33",
     especialidades: ["Personal trainer", "Avaliação física"],
     contaBancaria: {
       banco: "Caixa",

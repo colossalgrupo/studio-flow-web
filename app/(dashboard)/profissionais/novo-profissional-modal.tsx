@@ -12,7 +12,7 @@ import { listarServicos } from "@/services/services";
 import { formatarCpfCnpj, validarCpfCnpj } from "@/lib/documento";
 import { formatarTelefone } from "@/lib/telefone";
 
-const CORES = ["#0F6B5C", "#B15A46", "#B8863A"];
+const CORES = ["#0A7A33", "#B15A46", "#B8863A"];
 
 export function NovoProfissionalModal({
   open,
