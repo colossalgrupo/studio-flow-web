@@ -2,16 +2,18 @@
 
 import Image from "next/image";
 import { LogOut, Menu, X } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { DashboardNav } from "@/components/dashboard-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/lib/auth/context";
+import { obterAssinatura } from "@/services/subscription";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { usuario, carregando, autenticado, sair } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const [menuAberto, setMenuAberto] = useState(false);
 
   useEffect(() => {
@@ -23,6 +25,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       router.replace("/onboarding");
     }
   }, [carregando, autenticado, usuario, router]);
+
+  // Com o acesso pausado, só a página do plano funciona.
+  const temNegocio = Boolean(usuario?.negocio);
+  useEffect(() => {
+    if (!temNegocio || pathname === "/plano") return;
+    let cancelado = false;
+    obterAssinatura().then((assinatura) => {
+      if (!cancelado && assinatura?.bloqueada) router.replace("/plano");
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [temNegocio, pathname, router]);
 
   if (carregando || !autenticado || !usuario || !usuario.negocio) {
     return (

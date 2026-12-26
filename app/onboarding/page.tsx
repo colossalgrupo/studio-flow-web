@@ -11,6 +11,7 @@ import { useAuth } from "@/lib/auth/context";
 import { formatarCpfCnpj, validarCpfCnpj } from "@/lib/documento";
 import { criarEstabelecimento } from "@/services/establishment";
 import { listarPlanos, trocarPlano } from "@/services/plans";
+import { obterAssinatura } from "@/services/subscription";
 import type { CategoriaEstabelecimento, Plano, TipoEmpresa } from "@/lib/types";
 
 const CATEGORIAS: { value: CategoriaEstabelecimento; label: string }[] = [
@@ -66,8 +67,9 @@ export default function OnboardingPage() {
   }, [carregando, autenticado, router]);
 
   useEffect(() => {
-    if (!carregando && usuario?.negocio) router.replace("/dashboard");
-  }, [carregando, usuario, router]);
+    // Durante o envio quem decide o destino é o onSubmit.
+    if (!carregando && !enviando && usuario?.negocio) router.replace("/dashboard");
+  }, [carregando, enviando, usuario, router]);
 
   useEffect(() => {
     listarPlanos().then((lista) => {
@@ -104,11 +106,12 @@ export default function OnboardingPage() {
       if (planoEscolhido && planoEscolhido.nome !== "Standard") {
         await trocarPlano(planoEscolhido.id);
       }
+      // Com a cobrança ligada, a próxima tela é a escolha do pagamento (cartão ou Pix).
+      const assinatura = await obterAssinatura();
       await atualizarUsuario();
-      router.replace("/dashboard");
+      router.replace(assinatura?.cobrancaAtiva ? "/plano" : "/dashboard");
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Não foi possível criar o estabelecimento.");
-    } finally {
       setEnviando(false);
     }
   }

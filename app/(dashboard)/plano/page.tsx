@@ -9,16 +9,20 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn, formatCurrency, formatPercent } from "@/lib/utils";
 import type { Plano, PlanoId } from "@/lib/types";
 import { listarPlanos, obterPlanoAtual, trocarPlano } from "@/services/plans";
+import { obterAssinatura, type Assinatura } from "@/services/subscription";
+import { AssinaturaCard } from "./assinatura-card";
 
 export default function PlanoPage() {
   const [planos, setPlanos] = useState<Plano[]>([]);
   const [planoAtual, setPlanoAtual] = useState<Plano | null>(null);
+  const [assinatura, setAssinatura] = useState<Assinatura | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [trocando, setTrocando] = useState<PlanoId | null>(null);
 
   function carregar() {
     setCarregando(true);
-    Promise.all([listarPlanos(), obterPlanoAtual()]).then(([p, atual]) => {
+    Promise.all([listarPlanos(), obterPlanoAtual(), obterAssinatura()]).then(([p, atual, minha]) => {
+      setAssinatura(minha);
       setPlanos(p);
       setPlanoAtual(atual);
       setCarregando(false);
@@ -31,6 +35,7 @@ export default function PlanoPage() {
     setTrocando(id);
     const novo = await trocarPlano(id);
     setPlanoAtual(novo);
+    setAssinatura(await obterAssinatura());
     setTrocando(null);
   }
 
@@ -46,13 +51,15 @@ export default function PlanoPage() {
     <div>
       <PageHeader title="Plano de assinatura" description="Compare e troque de plano quando quiser" />
 
+      {assinatura?.cobrancaAtiva && <AssinaturaCard assinatura={assinatura} onMudar={setAssinatura} />}
+
       <Card className="mb-6 border-accent/40">
         <CardContent className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <p className="text-sm text-muted">Seu plano atual</p>
             <div className="mt-1 flex items-center gap-2">
               <h2 className="text-xl font-semibold">{planoAtual.nome}</h2>
-              <Badge tone="accent">Ativo</Badge>
+              {!assinatura?.cobrancaAtiva && <Badge tone="accent">Ativo</Badge>}
             </div>
             <p className="mt-1 text-sm text-muted">
               {formatCurrency(planoAtual.precoMensal)}/mês · taxa da plataforma de{" "}
