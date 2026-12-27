@@ -2,6 +2,7 @@
 
 import { Check, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { descreverEstabelecimentos } from "@/lib/planos";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ export default function PlanoPage() {
   const [assinatura, setAssinatura] = useState<Assinatura | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [trocando, setTrocando] = useState<PlanoId | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
 
   function carregar() {
     setCarregando(true);
@@ -33,9 +35,16 @@ export default function PlanoPage() {
 
   async function onTrocarPlano(id: PlanoId) {
     setTrocando(id);
-    const novo = await trocarPlano(id);
-    setPlanoAtual(novo);
-    setAssinatura(await obterAssinatura());
+    setErro(null);
+    try {
+      const novo = await trocarPlano(id);
+      // Recarrega para o menu mostrar o que o novo plano permite.
+      if (novo.limiteEstabelecimentos !== planoAtual?.limiteEstabelecimentos) window.location.reload();
+      setPlanoAtual(novo);
+      setAssinatura(await obterAssinatura());
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : "Não foi possível trocar de plano.");
+    }
     setTrocando(null);
   }
 
@@ -70,6 +79,12 @@ export default function PlanoPage() {
         </CardContent>
       </Card>
 
+      {erro && (
+        <p role="alert" className="mb-4 rounded-lg bg-danger/10 p-3 text-sm text-danger">
+          {erro}
+        </p>
+      )}
+
       <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
         {planos.map((plano) => {
           const atual = plano.id === planoAtual.id;
@@ -97,8 +112,9 @@ export default function PlanoPage() {
                   Taxa da plataforma: <span className="font-medium text-foreground">{formatPercent(plano.taxaPlataforma)}</span>
                 </p>
                 <p className="text-sm text-muted">
-                  {plano.limiteProfissionais ? `Até ${plano.limiteProfissionais} profissionais` : "Profissionais ilimitados"}
+                  {plano.limiteProfissionais ? `Até ${plano.limiteProfissionais} profissionais por estabelecimento` : "Profissionais ilimitados"}
                 </p>
+                <p className="text-sm text-muted">{descreverEstabelecimentos(plano.limiteEstabelecimentos)}</p>
 
                 <ul className="mt-4 flex-1 space-y-2">
                   {plano.beneficios.map((b) => (

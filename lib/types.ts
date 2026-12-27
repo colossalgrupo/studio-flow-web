@@ -12,6 +12,7 @@ export interface Plano {
   precoMensal: number;
   taxaPlataforma: number; // percentual, ex.: 0.05 = 5%
   limiteProfissionais: number | null; // null = ilimitado
+  limiteEstabelecimentos: number | null; // null = ilimitado
   destaque?: boolean;
   beneficios: string[];
 }

@@ -1,7 +1,7 @@
 // Client HTTP fino para a API real do Studio Flow (Kotlin + Spring Boot).
 // Os `services/*.ts` só chamam este client quando NEXT_PUBLIC_API_URL está
 // configurada; caso contrário, continuam usando dados mockados (ver README).
-import { getToken } from "@/lib/auth/storage";
+import { getEstabelecimentoAtivo, getToken } from "@/lib/auth/storage";
 
 export const SESSAO_EXPIRADA_EVENT = "studio-flow:sessao-expirada";
 
@@ -42,6 +42,9 @@ export async function apiFetch<T>(
   if (autenticado) {
     const token = tokenOverride ?? getToken();
     if (token) finalHeaders.set("Authorization", `Bearer ${token}`);
+    // Logo após o login o estabelecimento salvo pode ser de outra conta, então não vai junto.
+    const estabelecimento = tokenOverride ? null : getEstabelecimentoAtivo();
+    if (estabelecimento) finalHeaders.set("X-Estabelecimento-Id", estabelecimento);
   }
 
   let response: Response;

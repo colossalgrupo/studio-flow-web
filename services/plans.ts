@@ -14,6 +14,7 @@ interface BackendPlano {
   precoMensal: number;
   taxaPlataformaPct: number;
   limiteProfissionais: number | null;
+  limiteEstabelecimentos: number | null;
 }
 
 /** Benefícios e destaque são conteúdo de marketing — o backend não modela isso, só o preço/taxa. */
@@ -53,6 +54,7 @@ function paraPlano(p: BackendPlano): Plano {
     precoMensal: p.precoMensal,
     taxaPlataforma: p.taxaPlataformaPct / 100,
     limiteProfissionais: p.limiteProfissionais,
+    limiteEstabelecimentos: p.limiteEstabelecimentos,
     destaque: marketing?.destaque,
     beneficios: marketing?.beneficios ?? [],
   };

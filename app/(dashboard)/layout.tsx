@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { DashboardNav } from "@/components/dashboard-nav";
+import { EstabelecimentoSwitcher } from "@/components/estabelecimento-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/lib/auth/context";
 import { obterAssinatura } from "@/services/subscription";
@@ -52,6 +53,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* Sidebar - desktop */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-surface lg:flex">
         <BrandHeader negocio={usuario.negocio} />
+        <EstabelecimentoSwitcher />
         <DashboardNav />
       </aside>
 
@@ -70,6 +72,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <X className="h-5 w-5" />
               </button>
             </div>
+            <EstabelecimentoSwitcher />
             <DashboardNav onNavigate={() => setMenuAberto(false)} />
           </aside>
         </div>

@@ -2,18 +2,17 @@
 
 import Image from "next/image";
 import { AlertCircle, Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth/context";
+import { definirEstabelecimentoAtivo } from "@/lib/auth/storage";
 import { formatarCpfCnpj, validarCpfCnpj } from "@/lib/documento";
 import { formatarTelefone } from "@/lib/telefone";
 import { criarEstabelecimento } from "@/services/establishment";
-import { listarPlanos, trocarPlano } from "@/services/plans";
 import { obterAssinatura } from "@/services/subscription";
-import type { CategoriaEstabelecimento, Plano, TipoEmpresa } from "@/lib/types";
+import type { CategoriaEstabelecimento, TipoEmpresa } from "@/lib/types";
 
 const CATEGORIAS: { value: CategoriaEstabelecimento; label: string }[] = [
   { value: "BARBEARIA", label: "Barbearia" },
@@ -39,6 +38,15 @@ const UFS = [
 ];
 
 export default function OnboardingPage() {
+  // useSearchParams precisa de um limite de Suspense na página pré-renderizada.
+  return (
+    <Suspense>
+      <Onboarding />
+    </Suspense>
+  );
+}
+
+function Onboarding() {
   const { usuario, carregando, autenticado, atualizarUsuario } = useAuth();
   const router = useRouter();
 
@@ -58,8 +66,8 @@ export default function OnboardingPage() {
   const [companyType, setCompanyType] = useState<TipoEmpresa>("MEI");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const [planos, setPlanos] = useState<Plano[]>([]);
-  const [planoSelecionadoId, setPlanoSelecionadoId] = useState<string>("");
+  // "?novo=1": quem já tem um negócio cadastrando outro, dentro do limite do plano.
+  const adicionando = useSearchParams().has("novo");
 
   const documento = cpfCnpj.replace(/\D/g, "");
   const ehCnpj = documento.length > 11;
@@ -70,19 +78,8 @@ export default function OnboardingPage() {
 
   useEffect(() => {
     // Durante o envio quem decide o destino é o onSubmit.
-    if (!carregando && !enviando && usuario?.negocio) router.replace("/dashboard");
-  }, [carregando, enviando, usuario, router]);
-
-  useEffect(() => {
-    listarPlanos().then((lista) => {
-      setPlanos(lista);
-      const preferido = usuario?.planoPreferido
-        ? lista.find((p) => p.nome.toLowerCase() === usuario.planoPreferido)
-        : undefined;
-      setPlanoSelecionadoId((preferido ?? lista.find((p) => p.nome === "Standard") ?? lista[0])?.id ?? "");
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [usuario?.planoPreferido]);
+    if (!carregando && !enviando && !adicionando && usuario?.negocio) router.replace("/dashboard");
+  }, [carregando, enviando, adicionando, usuario, router]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -94,7 +91,7 @@ export default function OnboardingPage() {
     setErro(null);
     setEnviando(true);
     try {
-      await criarEstabelecimento({
+      const criado = await criarEstabelecimento({
         nome,
         categoria,
         endereco: { logradouro, numero, bairro, cidade, estado, cep },
@@ -104,10 +101,10 @@ export default function OnboardingPage() {
         companyType: ehCnpj ? companyType : undefined,
         telefone,
       });
-      // O estabelecimento sempre nasce no plano Standard — só troca se a pessoa escolheu outro.
-      const planoEscolhido = planos.find((p) => p.id === planoSelecionadoId);
-      if (planoEscolhido && planoEscolhido.nome !== "Standard") {
-        await trocarPlano(planoEscolhido.id);
+      if (adicionando) {
+        definirEstabelecimentoAtivo(criado.id);
+        window.location.assign("/dashboard");
+        return;
       }
       // Com a cobrança ligada, a próxima tela é a escolha do pagamento (cartão ou Pix).
       const assinatura = await obterAssinatura();
@@ -132,9 +129,13 @@ export default function OnboardingPage() {
       <div className="w-full max-w-2xl">
         <div className="mb-6 flex flex-col items-center text-center">
           <Image src="/brand/mark.svg" alt="" width={58} height={48} className="mx-auto mb-3" />
-          <h1 className="text-2xl font-semibold tracking-tight">Vamos cadastrar seu negócio</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {adicionando ? "Novo estabelecimento" : "Vamos cadastrar seu negócio"}
+          </h1>
           <p className="mt-1 text-sm text-muted">
-            Só falta isso pra você começar a usar o Studio Schedulle. Leva menos de 2 minutos.
+            {adicionando
+              ? "Ele entra na sua conta e no plano que você já tem."
+              : "Só falta isso pra você começar a usar o Studio Schedulle. Leva menos de 2 minutos."}
           </p>
         </div>
 
@@ -152,30 +153,6 @@ export default function OnboardingPage() {
                 ))}
               </Select>
             </Field>
-          </div>
-
-          <div>
-            <p className="mb-1.5 text-sm font-medium text-foreground">Plano</p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {planos.map((p) => (
-                <button
-                  type="button"
-                  key={p.id}
-                  onClick={() => setPlanoSelecionadoId(p.id)}
-                  className={cn(
-                    "rounded-xl border px-3 py-3 text-center text-sm font-semibold transition-colors",
-                    planoSelecionadoId === p.id
-                      ? "border-accent bg-accent/10 text-accent"
-                      : "border-border bg-background text-foreground hover:bg-surface",
-                  )}
-                >
-                  {p.nome}
-                  <span className="mt-0.5 block text-xs font-normal text-muted">
-                    R$ {p.precoMensal.toFixed(2).replace(".", ",")}/mês
-                  </span>
-                </button>
-              ))}
-            </div>
           </div>
 
           <Field label="Celular com DDD">
