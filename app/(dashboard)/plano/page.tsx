@@ -2,6 +2,7 @@
 
 import { Check, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { descreverEstabelecimentos } from "@/lib/planos";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,16 +10,21 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn, formatCurrency, formatPercent } from "@/lib/utils";
 import type { Plano, PlanoId } from "@/lib/types";
 import { listarPlanos, obterPlanoAtual, trocarPlano } from "@/services/plans";
+import { obterAssinatura, type Assinatura } from "@/services/subscription";
+import { AssinaturaCard } from "./assinatura-card";
 
 export default function PlanoPage() {
   const [planos, setPlanos] = useState<Plano[]>([]);
   const [planoAtual, setPlanoAtual] = useState<Plano | null>(null);
+  const [assinatura, setAssinatura] = useState<Assinatura | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [trocando, setTrocando] = useState<PlanoId | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
 
   function carregar() {
     setCarregando(true);
-    Promise.all([listarPlanos(), obterPlanoAtual()]).then(([p, atual]) => {
+    Promise.all([listarPlanos(), obterPlanoAtual(), obterAssinatura()]).then(([p, atual, minha]) => {
+      setAssinatura(minha);
       setPlanos(p);
       setPlanoAtual(atual);
       setCarregando(false);
@@ -29,8 +35,16 @@ export default function PlanoPage() {
 
   async function onTrocarPlano(id: PlanoId) {
     setTrocando(id);
-    const novo = await trocarPlano(id);
-    setPlanoAtual(novo);
+    setErro(null);
+    try {
+      const novo = await trocarPlano(id);
+      // Recarrega para o menu mostrar o que o novo plano permite.
+      if (novo.limiteEstabelecimentos !== planoAtual?.limiteEstabelecimentos) window.location.reload();
+      setPlanoAtual(novo);
+      setAssinatura(await obterAssinatura());
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : "Não foi possível trocar de plano.");
+    }
     setTrocando(null);
   }
 
@@ -46,13 +60,15 @@ export default function PlanoPage() {
     <div>
       <PageHeader title="Plano de assinatura" description="Compare e troque de plano quando quiser" />
 
+      {assinatura?.cobrancaAtiva && <AssinaturaCard assinatura={assinatura} onMudar={setAssinatura} />}
+
       <Card className="mb-6 border-accent/40">
         <CardContent className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <p className="text-sm text-muted">Seu plano atual</p>
             <div className="mt-1 flex items-center gap-2">
               <h2 className="text-xl font-semibold">{planoAtual.nome}</h2>
-              <Badge tone="accent">Ativo</Badge>
+              {!assinatura?.cobrancaAtiva && <Badge tone="accent">Ativo</Badge>}
             </div>
             <p className="mt-1 text-sm text-muted">
               {formatCurrency(planoAtual.precoMensal)}/mês · taxa da plataforma de{" "}
@@ -62,6 +78,12 @@ export default function PlanoPage() {
           </div>
         </CardContent>
       </Card>
+
+      {erro && (
+        <p role="alert" className="mb-4 rounded-lg bg-danger/10 p-3 text-sm text-danger">
+          {erro}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
         {planos.map((plano) => {
@@ -90,8 +112,9 @@ export default function PlanoPage() {
                   Taxa da plataforma: <span className="font-medium text-foreground">{formatPercent(plano.taxaPlataforma)}</span>
                 </p>
                 <p className="text-sm text-muted">
-                  {plano.limiteProfissionais ? `Até ${plano.limiteProfissionais} profissionais` : "Profissionais ilimitados"}
+                  {plano.limiteProfissionais ? `Até ${plano.limiteProfissionais} profissionais por estabelecimento` : "Profissionais ilimitados"}
                 </p>
+                <p className="text-sm text-muted">{descreverEstabelecimentos(plano.limiteEstabelecimentos)}</p>
 
                 <ul className="mt-4 flex-1 space-y-2">
                   {plano.beneficios.map((b) => (

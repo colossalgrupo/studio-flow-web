@@ -16,6 +16,7 @@ export const PLANOS: Plano[] = [
     precoMensal: 49.9,
     taxaPlataforma: 0.05,
     limiteProfissionais: 3,
+    limiteEstabelecimentos: 1,
     beneficios: [
       "Até 3 profissionais",
       "Agenda e catálogo de serviços",
@@ -29,6 +30,7 @@ export const PLANOS: Plano[] = [
     precoMensal: 89.9,
     taxaPlataforma: 0.025,
     limiteProfissionais: 10,
+    limiteEstabelecimentos: 3,
     destaque: true,
     beneficios: [
       "Até 10 profissionais",
@@ -43,6 +45,7 @@ export const PLANOS: Plano[] = [
     precoMensal: 189.9,
     taxaPlataforma: 0.015,
     limiteProfissionais: null,
+    limiteEstabelecimentos: 10,
     beneficios: [
       "Profissionais ilimitados",
       "Menor taxa da plataforma",

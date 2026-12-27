@@ -1,6 +1,6 @@
 // Serviço de estabelecimento.
 // Chama a API real (/estabelecimentos) quando NEXT_PUBLIC_API_URL está configurada.
-import { apiFetch } from "@/lib/api/client";
+import { apiConfigurada, apiFetch } from "@/lib/api/client";
 import type { CategoriaEstabelecimento, Endereco, Estabelecimento, TipoEmpresa } from "@/lib/types";
 
 interface BackendEstabelecimento {
@@ -22,6 +22,7 @@ export interface NovoEstabelecimentoInput {
   faturamentoMensal: number;
   dataNascimento?: string;
   companyType?: TipoEmpresa;
+  telefone?: string;
 }
 
 function paraEstabelecimento(e: BackendEstabelecimento): Estabelecimento {
@@ -33,6 +34,13 @@ function paraEstabelecimento(e: BackendEstabelecimento): Estabelecimento {
     cpfCnpj: e.cpfCnpj,
     faturamentoMensal: e.faturamentoMensal,
   };
+}
+
+/** Todos os estabelecimentos da conta, do mais antigo para o mais novo. */
+export async function listarMeusEstabelecimentos(): Promise<Estabelecimento[]> {
+  if (!apiConfigurada()) return [];
+  const lista = await apiFetch<BackendEstabelecimento[]>("/estabelecimentos/meus");
+  return lista.map(paraEstabelecimento);
 }
 
 export async function criarEstabelecimento(input: NovoEstabelecimentoInput): Promise<Estabelecimento> {

@@ -3,6 +3,7 @@
 // NEXT_PUBLIC_API_URL está configurada; caso contrário usa dados mockados,
 // para o painel continuar funcionando de forma independente (ver README).
 import { ApiError, apiConfigurada, apiFetch } from "@/lib/api/client";
+import { definirEstabelecimentoAtivo } from "@/lib/auth/storage";
 import { delay } from "@/lib/mock/delay";
 import { USUARIO_ATUAL } from "@/lib/mock/seed";
 import type { Usuario } from "@/lib/types";
@@ -53,6 +54,7 @@ function garantirEmpreendedor(tipoPerfil: "EMPREENDEDOR" | "CLIENTE") {
 }
 
 export async function login(payload: LoginPayload): Promise<LoginResponse> {
+  definirEstabelecimentoAtivo(null);
   if (apiConfigurada()) {
     try {
       const resposta = await apiFetch<BackendAuthResponse>("/auth/login", {
@@ -105,6 +107,7 @@ export async function obterUsuarioLogado(): Promise<Usuario> {
 
 /** Confirma o e-mail (link enviado no cadastro) e já devolve uma sessão autenticada. */
 export async function verificarEmail(token: string): Promise<LoginResponse> {
+  definirEstabelecimentoAtivo(null);
   const resposta = await apiFetch<BackendAuthResponse>(`/auth/verify-email?token=${encodeURIComponent(token)}`, {
     autenticado: false,
   });
