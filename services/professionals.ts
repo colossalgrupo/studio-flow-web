@@ -43,7 +43,6 @@ interface BackendProfissional {
   contaBancaria: BackendContaBancaria;
   ativo: boolean;
   dataNascimento: string | null;
-  faturamentoMensal: number;
 }
 
 function paraContaBancaria(c: BackendContaBancaria): ContaBancaria {
@@ -74,7 +73,6 @@ function paraProfissional(p: BackendProfissional): Profissional {
     status: p.ativo ? "ativo" : "inativo",
     criadoEm: criadoEmDoId(p.id),
     dataNascimento: p.dataNascimento ?? "",
-    faturamentoMensal: p.faturamentoMensal,
   };
 }
 
@@ -91,7 +89,6 @@ function paraRequest(input: NovoProfissionalInput | Profissional) {
     contaBancaria: input.contaBancaria,
     ativo: input.status === "ativo",
     dataNascimento: input.dataNascimento,
-    faturamentoMensal: input.faturamentoMensal,
   };
 }
 
