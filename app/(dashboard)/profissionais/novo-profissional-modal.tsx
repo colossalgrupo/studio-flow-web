@@ -2,6 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { BancoInput } from "@/components/ui/banco-input";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
@@ -202,7 +203,7 @@ export function NovoProfissionalModal({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Banco">
-            <Input required value={banco} onChange={(e) => setBanco(e.target.value)} />
+            <BancoInput value={banco} onChange={setBanco} />
           </Field>
           <Field label="Agência">
             <Input required value={agencia} onChange={(e) => setAgencia(e.target.value)} />
