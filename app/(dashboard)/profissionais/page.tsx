@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Ban, Clock, Eye, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { PageHeader } from "@/components/page-header";
@@ -12,13 +12,15 @@ import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { statusProfissionalLabel, statusProfissionalTone } from "@/lib/status";
 import type { Profissional } from "@/lib/types";
 import { listarProfissionais } from "@/services/professionals";
+import { HorarioExtraModal } from "../agenda/horario-extra-modal";
+import { NovoBloqueioModal } from "../agenda/novo-bloqueio-modal";
 import { ExcluirProfissionalModal } from "./excluir-profissional-modal";
 import { ProfissionalDetalhesModal } from "./profissional-detalhes-modal";
 import { ProfissionalFormModal } from "./profissional-form-modal";
 
 type Acao =
   | { tipo: "novo" }
-  | { tipo: "ver" | "editar" | "excluir"; profissional: Profissional };
+  | { tipo: "ver" | "editar" | "excluir" | "extra" | "bloquear"; profissional: Profissional };
 
 export default function ProfissionaisPage() {
   const [profissionais, setProfissionais] = useState<Profissional[]>([]);
@@ -35,6 +37,9 @@ export default function ProfissionaisPage() {
   }
 
   useEffect(carregar, []);
+
+  // Referência estável: o modal de bloqueio reinicia o formulário quando a lista muda.
+  const bloqueioDe = useMemo(() => (acao?.tipo === "bloquear" ? [acao.profissional] : []), [acao]);
 
   const filtrados = useMemo(
     () =>
@@ -143,6 +148,24 @@ export default function ProfissionaisPage() {
                         <Button
                           variant="ghost"
                           size="sm"
+                          title="Horário extra"
+                          aria-label={`Adicionar horário extra para ${p.nome}`}
+                          onClick={() => setAcao({ tipo: "extra", profissional: p })}
+                        >
+                          <Clock className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          title="Bloquear horário"
+                          aria-label={`Bloquear horário de ${p.nome}`}
+                          onClick={() => setAcao({ tipo: "bloquear", profissional: p })}
+                        >
+                          <Ban className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           title="Excluir"
                           aria-label={`Excluir ${p.nome}`}
                           className="text-danger"
@@ -175,6 +198,21 @@ export default function ProfissionaisPage() {
             setAcao(null);
             carregar();
           }}
+        />
+      )}
+      {acao?.tipo === "extra" && (
+        <HorarioExtraModal
+          profissionais={[acao.profissional]}
+          onClose={() => setAcao(null)}
+          onCriado={() => setAcao(null)}
+        />
+      )}
+      {acao?.tipo === "bloquear" && (
+        <NovoBloqueioModal
+          open
+          profissionais={bloqueioDe}
+          onClose={() => setAcao(null)}
+          onCriado={() => setAcao(null)}
         />
       )}
       {acao?.tipo === "ver" && (

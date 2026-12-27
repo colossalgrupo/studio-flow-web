@@ -2,6 +2,7 @@
 
 import {
   CalendarDays,
+  Clock,
   LayoutDashboard,
   Scissors,
   Sparkles,
@@ -14,6 +15,7 @@ import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Visão geral", icon: LayoutDashboard },
+  { href: "/estabelecimento", label: "Estabelecimento", icon: Clock },
   { href: "/profissionais", label: "Profissionais", icon: Users },
   { href: "/servicos", label: "Serviços", icon: Scissors },
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
