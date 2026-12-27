@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Plus, Search } from "lucide-react";
+import { Eye, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { PageHeader } from "@/components/page-header";
@@ -12,13 +12,19 @@ import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { statusProfissionalLabel, statusProfissionalTone } from "@/lib/status";
 import type { Profissional } from "@/lib/types";
 import { listarProfissionais } from "@/services/professionals";
-import { NovoProfissionalModal } from "./novo-profissional-modal";
+import { ExcluirProfissionalModal } from "./excluir-profissional-modal";
+import { ProfissionalDetalhesModal } from "./profissional-detalhes-modal";
+import { ProfissionalFormModal } from "./profissional-form-modal";
+
+type Acao =
+  | { tipo: "novo" }
+  | { tipo: "ver" | "editar" | "excluir"; profissional: Profissional };
 
 export default function ProfissionaisPage() {
   const [profissionais, setProfissionais] = useState<Profissional[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [busca, setBusca] = useState("");
-  const [modalAberto, setModalAberto] = useState(false);
+  const [acao, setAcao] = useState<Acao | null>(null);
 
   function carregar() {
     setCarregando(true);
@@ -46,7 +52,7 @@ export default function ProfissionaisPage() {
         title="Profissionais"
         description="Cadastro, especialidades, repasse e comissão da sua equipe"
         action={
-          <Button onClick={() => setModalAberto(true)}>
+          <Button onClick={() => setAcao({ tipo: "novo" })}>
             <Plus className="h-4 w-4" />
             Novo profissional
           </Button>
@@ -80,6 +86,7 @@ export default function ProfissionaisPage() {
                   <Th>Repasse</Th>
                   <Th>Chave Pix</Th>
                   <Th>Status</Th>
+                  <Th className="text-right">Ações</Th>
                 </Tr>
               </Thead>
               <Tbody>
@@ -113,11 +120,43 @@ export default function ProfissionaisPage() {
                         {statusProfissionalLabel(p.status)}
                       </Badge>
                     </Td>
+                    <Td>
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          title="Ver dados"
+                          aria-label={`Ver dados de ${p.nome}`}
+                          onClick={() => setAcao({ tipo: "ver", profissional: p })}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          title="Editar"
+                          aria-label={`Editar ${p.nome}`}
+                          onClick={() => setAcao({ tipo: "editar", profissional: p })}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          title="Excluir"
+                          aria-label={`Excluir ${p.nome}`}
+                          className="text-danger"
+                          onClick={() => setAcao({ tipo: "excluir", profissional: p })}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </Td>
                   </Tr>
                 ))}
                 {filtrados.length === 0 && (
                   <Tr>
-                    <Td colSpan={5} className="py-10 text-center text-muted">
+                    <Td colSpan={6} className="py-10 text-center text-muted">
                       Nenhum profissional encontrado.
                     </Td>
                   </Tr>
@@ -128,14 +167,33 @@ export default function ProfissionaisPage() {
         </CardContent>
       </Card>
 
-      <NovoProfissionalModal
-        open={modalAberto}
-        onClose={() => setModalAberto(false)}
-        onCriado={() => {
-          setModalAberto(false);
-          carregar();
-        }}
-      />
+      {(acao?.tipo === "novo" || acao?.tipo === "editar") && (
+        <ProfissionalFormModal
+          profissional={acao.tipo === "editar" ? acao.profissional : undefined}
+          onClose={() => setAcao(null)}
+          onSalvo={() => {
+            setAcao(null);
+            carregar();
+          }}
+        />
+      )}
+      {acao?.tipo === "ver" && (
+        <ProfissionalDetalhesModal
+          profissional={acao.profissional}
+          onClose={() => setAcao(null)}
+          onEditar={() => setAcao({ tipo: "editar", profissional: acao.profissional })}
+        />
+      )}
+      {acao?.tipo === "excluir" && (
+        <ExcluirProfissionalModal
+          profissional={acao.profissional}
+          onClose={() => setAcao(null)}
+          onExcluido={() => {
+            setAcao(null);
+            carregar();
+          }}
+        />
+      )}
     </div>
   );
 }

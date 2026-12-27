@@ -1,74 +1,46 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { BancoInput } from "@/components/ui/banco-input";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Modal } from "@/components/ui/modal";
-import type { Periodicidade, Servico } from "@/lib/types";
-import { criarProfissional } from "@/services/professionals";
-import { listarServicos } from "@/services/services";
+import type { Periodicidade, Profissional, StatusProfissional } from "@/lib/types";
+import { atualizarProfissional, criarProfissional } from "@/services/professionals";
 import { formatarCpfCnpj, validarCpfCnpj } from "@/lib/documento";
 import { formatarTelefone } from "@/lib/telefone";
 
 const CORES = ["#0A7A33", "#B15A46", "#B8863A"];
 
-export function NovoProfissionalModal({
-  open,
+export function ProfissionalFormModal({
+  profissional,
   onClose,
-  onCriado,
+  onSalvo,
 }: {
-  open: boolean;
+  /** Preenchido na edição; vazio no cadastro. */
+  profissional?: Profissional;
   onClose: () => void;
-  onCriado: () => void;
+  onSalvo: () => void;
 }) {
-  const [servicos, setServicos] = useState<Servico[]>([]);
-  const [nome, setNome] = useState("");
-  const [cpf, setCpf] = useState("");
+  const conta_ = profissional?.contaBancaria;
+  const [nome, setNome] = useState(profissional?.nome ?? "");
+  const [cpf, setCpf] = useState(profissional?.cpf ?? "");
   const [erroCpf, setErroCpf] = useState<string | null>(null);
-  const [email, setEmail] = useState("");
-  const [telefone, setTelefone] = useState("");
-  const [especialidades, setEspecialidades] = useState("");
-  const [dataNascimento, setDataNascimento] = useState("");
-  const [banco, setBanco] = useState("");
-  const [agencia, setAgencia] = useState("");
-  const [conta, setConta] = useState("");
-  const [chavePix, setChavePix] = useState("");
-  const [comissao, setComissao] = useState(50);
-  const [servicosSelecionados, setServicosSelecionados] = useState<string[]>([]);
-  const [periodicidade, setPeriodicidade] = useState<Periodicidade>("semanal");
+  const [email, setEmail] = useState(profissional?.email ?? "");
+  const [telefone, setTelefone] = useState(profissional?.telefone ?? "");
+  const [especialidades, setEspecialidades] = useState(profissional?.especialidades.join(", ") ?? "");
+  const [dataNascimento, setDataNascimento] = useState(profissional?.dataNascimento ?? "");
+  const [banco, setBanco] = useState(conta_?.banco ?? "");
+  const [agencia, setAgencia] = useState(conta_?.agencia ?? "");
+  const [conta, setConta] = useState(conta_?.conta ?? "");
+  const [chavePix, setChavePix] = useState(conta_?.chavePix ?? "");
+  const [comissao, setComissao] = useState(profissional?.percentualComissao ?? 50);
+  const [periodicidade, setPeriodicidade] = useState<Periodicidade>(profissional?.periodicidadeRepasse ?? "semanal");
+  const [status, setStatus] = useState<StatusProfissional>(profissional?.status ?? "ativo");
   const [salvando, setSalvando] = useState(false);
-
-  useEffect(() => {
-    if (open) listarServicos().then(setServicos);
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) {
-      setNome("");
-      setCpf("");
-      setErroCpf(null);
-      setEmail("");
-      setTelefone("");
-      setEspecialidades("");
-      setDataNascimento("");
-      setBanco("");
-      setAgencia("");
-      setConta("");
-      setChavePix("");
-      setComissao(50);
-      setServicosSelecionados([]);
-      setPeriodicidade("semanal");
-    }
-  }, [open]);
-
-  function toggleServico(id: string) {
-    setServicosSelecionados((atual) =>
-      atual.includes(id) ? atual.filter((s) => s !== id) : [...atual, id],
-    );
-  }
+  const [erro, setErro] = useState<string | null>(null);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -77,35 +49,48 @@ export function NovoProfissionalModal({
       return;
     }
     setErroCpf(null);
+    setErro(null);
     setSalvando(true);
+    const dados = {
+      nome,
+      cpf,
+      email,
+      telefone,
+      especialidades: especialidades
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      contaBancaria: { banco, agencia, conta, chavePix },
+      percentualComissao: comissao,
+      periodicidadeRepasse: periodicidade,
+      status,
+      dataNascimento,
+    };
     try {
-      await criarProfissional({
-        nome,
-        cpf,
-        email,
-        telefone,
-        avatarCor: CORES[Math.floor(Math.random() * CORES.length)],
-        especialidades: especialidades
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        contaBancaria: { banco, agencia, conta, chavePix },
-        comissoes: servicosSelecionados.map((servicoId) => ({
-          servicoId,
-          percentual: comissao / 100,
-        })),
-        periodicidadeRepasse: periodicidade,
-        status: "ativo",
-        dataNascimento,
-      });
-      onCriado();
+      if (profissional) {
+        await atualizarProfissional(profissional.id, dados);
+      } else {
+        await criarProfissional({
+          ...dados,
+          avatarCor: CORES[Math.floor(Math.random() * CORES.length)],
+          comissoes: [],
+        });
+      }
+      onSalvo();
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : "Não foi possível salvar o profissional.");
     } finally {
       setSalvando(false);
     }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Novo profissional" className="max-w-2xl">
+    <Modal
+      open
+      onClose={onClose}
+      title={profissional ? "Editar profissional" : "Novo profissional"}
+      className="max-w-2xl"
+    >
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Nome completo">
@@ -159,27 +144,6 @@ export function NovoProfissionalModal({
           automaticamente a cada agendamento pago).
         </p>
 
-        <div>
-          <p className="mb-1.5 text-sm font-medium">Serviços vinculados e comissão</p>
-          <div className="flex flex-wrap gap-2 rounded-lg border border-border p-3">
-            {servicos.map((s) => (
-              <button
-                type="button"
-                key={s.id}
-                onClick={() => toggleServico(s.id)}
-                className={
-                  "rounded-full border px-3 py-1 text-xs font-medium transition-colors " +
-                  (servicosSelecionados.includes(s.id)
-                    ? "border-accent bg-accent text-accent-foreground"
-                    : "border-border bg-background text-foreground hover:bg-surface")
-                }
-              >
-                {s.nome}
-              </button>
-            ))}
-          </div>
-        </div>
-
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <div className="mb-1.5 flex items-center justify-between">
@@ -187,7 +151,7 @@ export function NovoProfissionalModal({
               <span className="text-sm font-semibold text-accent">{comissao}%</span>
             </div>
             <Slider
-              min={1}
+              min={0}
               max={100}
               value={comissao}
               onChange={(e) => setComissao(Number(e.target.value))}
@@ -216,13 +180,24 @@ export function NovoProfissionalModal({
           </Field>
         </div>
 
+        {profissional && (
+          <Field label="Status">
+            <Select value={status} onChange={(e) => setStatus(e.target.value as StatusProfissional)}>
+              <option value="ativo">Ativo</option>
+              <option value="inativo">Inativo (não recebe novos agendamentos)</option>
+            </Select>
+          </Field>
+        )}
+
+        {erro && <p className="text-sm text-danger">{erro}</p>}
+
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancelar
           </Button>
           <Button type="submit" disabled={salvando}>
             {salvando && <Loader2 className="h-4 w-4 animate-spin" />}
-            Salvar profissional
+            {profissional ? "Salvar alterações" : "Salvar profissional"}
           </Button>
         </div>
       </form>

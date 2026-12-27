@@ -69,6 +69,7 @@ function paraProfissional(p: BackendProfissional): Profissional {
     contaBancaria: paraContaBancaria(p.contaBancaria),
     // O backend guarda uma comissão única por profissional (não por serviço).
     comissoes: [],
+    percentualComissao: p.percentualComissao,
     periodicidadeRepasse: paraPeriodicidade(p.periodicidadeRepasse),
     status: p.ativo ? "ativo" : "inativo",
     criadoEm: criadoEmDoId(p.id),
@@ -77,14 +78,13 @@ function paraProfissional(p: BackendProfissional): Profissional {
 }
 
 function paraRequest(input: NovoProfissionalInput | Profissional) {
-  const percentual = input.comissoes[0]?.percentual ?? 0;
   return {
     nome: input.nome,
     cpf: input.cpf,
     email: input.email,
     telefone: input.telefone,
     especialidades: input.especialidades,
-    percentualComissao: percentual * 100,
+    percentualComissao: input.percentualComissao,
     periodicidadeRepasse: paraPeriodicidadeBackend(input.periodicidadeRepasse),
     contaBancaria: input.contaBancaria,
     ativo: input.status === "ativo",

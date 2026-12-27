@@ -74,6 +74,8 @@ export interface Profissional {
   especialidades: string[];
   contaBancaria: ContaBancaria;
   comissoes: ComissaoServico[];
+  /** Comissão única do profissional, de 0 a 100. É a que o backend usa no split. */
+  percentualComissao: number;
   periodicidadeRepasse: Periodicidade;
   status: StatusProfissional;
   criadoEm: string;
