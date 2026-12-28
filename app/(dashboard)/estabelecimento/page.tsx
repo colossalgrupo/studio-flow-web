@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
 import { erroDaSemana, type Intervalo } from "@/lib/horarios";
+import { ContaRecebimento } from "./conta-recebimento";
 import { obterGestao, salvarGestao, type PoliticaCancelamento } from "@/services/hours";
 
 const FAIXAS: { campo: keyof PoliticaCancelamento; rotulo: string }[] = [
@@ -22,6 +23,7 @@ const SUGESTAO: PoliticaCancelamento = { reembolso48h: 100, reembolso24h: 50, re
 export default function EstabelecimentoPage() {
   const [funcionamento, setFuncionamento] = useState<Intervalo[]>([]);
   const [politica, setPolitica] = useState<PoliticaCancelamento>(SUGESTAO);
+  const [semConta, setSemConta] = useState(false);
   const [politicaSalva, setPoliticaSalva] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [falhou, setFalhou] = useState(false);
@@ -32,6 +34,7 @@ export default function EstabelecimentoPage() {
     obterGestao()
       .then((g) => {
         setFuncionamento(g.funcionamento);
+        setSemConta(g.contaRecebimento === false);
         if (g.politicaCancelamento) {
           setPolitica(g.politicaCancelamento);
           setPoliticaSalva(true);
@@ -65,6 +68,7 @@ export default function EstabelecimentoPage() {
   return (
     <div>
       <PageHeader title="Estabelecimento" description="Horário de funcionamento e regras de cancelamento" />
+      {semConta && <ContaRecebimento onCriada={() => setSemConta(false)} />}
       {carregando ? (
         <div className="flex h-40 items-center justify-center text-muted">
           <Loader2 className="h-5 w-5 animate-spin" />

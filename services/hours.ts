@@ -12,6 +12,8 @@ export interface PoliticaCancelamento {
 export interface GestaoEstabelecimento {
   funcionamento: Intervalo[];
   politicaCancelamento: PoliticaCancelamento | null;
+  /** Só leitura. */
+  contaRecebimento?: boolean;
 }
 
 export interface HorarioExtra {
@@ -44,6 +46,19 @@ export async function salvarGestao(nova: GestaoEstabelecimento): Promise<void> {
     return delay(undefined);
   }
   await apiFetch<unknown>("/estabelecimentos/me/gestao", { method: "PUT", body: nova });
+}
+
+export interface ContaRecebimentoInput {
+  cpfCnpj?: string;
+  dataNascimento?: string;
+  companyType?: string;
+  email?: string;
+  telefone?: string;
+}
+
+export async function criarContaRecebimento(input: ContaRecebimentoInput): Promise<void> {
+  if (!apiConfigurada()) return delay(undefined);
+  await apiFetch<unknown>("/estabelecimentos/me/gestao/conta-recebimento", { method: "POST", body: input });
 }
 
 /** Vazia quando o profissional segue o horário do estabelecimento. */
