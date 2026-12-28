@@ -100,6 +100,7 @@ export default function FinanceiroPage() {
                   <Th>Profissional</Th>
                   <Th>Forma</Th>
                   <Th>Valor total</Th>
+                  <Th>Taxa do pagamento</Th>
                   <Th>Plataforma</Th>
                   <Th>Estabelecimento</Th>
                   <Th>Profissional (repasse)</Th>
@@ -115,6 +116,7 @@ export default function FinanceiroPage() {
                       <Badge tone="neutral">{TIPO_LABEL[t.tipo]}</Badge>
                     </Td>
                     <Td>{formatCurrency(t.valorTotal)}</Td>
+                    <Td className="text-muted">{formatCurrency(t.taxaPagamento ?? 0)}</Td>
                     <Td className="text-gold">{formatCurrency(t.taxaPlataforma)}</Td>
                     <Td className="text-accent">{formatCurrency(t.valorEstabelecimento)}</Td>
                     <Td className="text-rose">{formatCurrency(t.valorProfissional)}</Td>

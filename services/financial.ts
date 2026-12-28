@@ -25,6 +25,7 @@ interface BackendTransacao {
   taxaPlataforma: number;
   valorEstabelecimento: number;
   valorProfissional: number;
+  taxaPagamento?: number;
 }
 
 interface BackendRepasse {
@@ -64,6 +65,7 @@ function paraTransacao(t: BackendTransacao): Transacao {
     taxaPlataforma: t.taxaPlataforma,
     valorEstabelecimento: t.valorEstabelecimento,
     valorProfissional: t.valorProfissional,
+    taxaPagamento: t.taxaPagamento ?? 0,
   };
 }
 
