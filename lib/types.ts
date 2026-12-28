@@ -143,6 +143,8 @@ export interface Transacao {
   taxaPlataforma: number;
   valorEstabelecimento: number;
   valorProfissional: number;
+  /** Taxa do meio de pagamento, já descontada do estabelecimento. */
+  taxaPagamento?: number;
 }
 
 export interface Usuario {
