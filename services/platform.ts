@@ -65,6 +65,8 @@ export interface DadosCupom {
   validade: string; // yyyy-MM-dd
   /** Quantas mensalidades têm o desconto; null = todas. */
   meses: number | null;
+  /** Só para quem ainda não pagou nenhuma mensalidade. */
+  somenteNovos: boolean;
 }
 
 export interface Cupom extends DadosCupom {

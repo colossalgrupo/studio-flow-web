@@ -23,6 +23,7 @@ export function CupomModal({
   const [validade, setValidade] = useState(cupom?.validade ?? "");
   /** Vazio = todas as mensalidades. */
   const [meses, setMeses] = useState(cupom ? String(cupom.meses ?? "") : "1");
+  const [somenteNovos, setSomenteNovos] = useState(cupom?.somenteNovos ?? false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -37,6 +38,7 @@ export function CupomModal({
         valor: Number(valor),
         validade,
         meses: meses ? Number(meses) : null,
+        somenteNovos,
       });
       onSalvo();
     } catch (err) {
@@ -96,6 +98,15 @@ export function CupomModal({
             />
           </Field>
         </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-[var(--accent)]"
+            checked={somenteNovos}
+            onChange={(e) => setSomenteNovos(e.target.checked)}
+          />
+          Só para assinante novo (que ainda não pagou nenhuma mensalidade)
+        </label>
         <p className="text-xs text-muted">
           Deixe as mensalidades em branco para o desconto valer sempre. A mensalidade nunca fica abaixo de R$ 5,00.
           {cupom && " A mudança vale só para quem resgatar daqui em diante."}
