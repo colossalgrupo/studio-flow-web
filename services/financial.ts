@@ -9,7 +9,7 @@ import type { Repasse, StatusRepasse, Transacao, TipoTransacao } from "@/lib/typ
 let repasses = [...REPASSES];
 
 type BackendMetodoPagamento = "PIX" | "CARTAO";
-type BackendStatusRepasse = "PENDENTE" | "REALIZADO";
+type BackendStatusRepasse = "PENDENTE" | "AGUARDANDO" | "REALIZADO";
 
 interface BackendTransacao {
   id: string;
@@ -49,6 +49,7 @@ const METODO_PARA_TIPO: Record<BackendMetodoPagamento, TipoTransacao> = {
 
 const STATUS_REPASSE_PARA_FRONT: Record<BackendStatusRepasse, StatusRepasse> = {
   PENDENTE: "pendente",
+  AGUARDANDO: "aguardando",
   REALIZADO: "realizado",
 };
 

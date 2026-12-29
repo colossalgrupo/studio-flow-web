@@ -5,19 +5,22 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
-import type { Profissional } from "@/lib/types";
-import { criarServico } from "@/services/services";
+import type { Profissional, Servico } from "@/lib/types";
+import { atualizarServico, criarServico } from "@/services/services";
 
 export function NovoServicoModal({
   open,
   onClose,
   onCriado,
   profissionais,
+  servico,
 }: {
   open: boolean;
   onClose: () => void;
   onCriado: () => void;
   profissionais: Profissional[];
+  /** Preenchido quando o formulário edita um serviço existente. */
+  servico: Servico | null;
 }) {
   const [nome, setNome] = useState("");
   const [categoria, setCategoria] = useState("");
@@ -25,16 +28,16 @@ export function NovoServicoModal({
   const [preco, setPreco] = useState(100);
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) {
-      setNome("");
-      setCategoria("");
-      setDuracao(60);
-      setPreco(100);
-      setSelecionados([]);
-    }
-  }, [open]);
+    setNome(servico?.nome ?? "");
+    setCategoria(servico?.categoria ?? "");
+    setDuracao(servico?.duracaoMinutos ?? 60);
+    setPreco(servico?.precoBase ?? 100);
+    setSelecionados(servico?.profissionaisIds ?? []);
+    setErro(null);
+  }, [open, servico]);
 
   function toggle(id: string) {
     setSelecionados((atual) => (atual.includes(id) ? atual.filter((s) => s !== id) : [...atual, id]));
@@ -43,23 +46,28 @@ export function NovoServicoModal({
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setSalvando(true);
+    setErro(null);
     try {
-      await criarServico({
+      const dados = {
         nome,
         categoria,
         duracaoMinutos: duracao,
         precoBase: preco,
-        profissionaisIds: selecionados,
-        ativo: true,
-      });
+        // Quem foi excluído não volta junto na edição.
+        profissionaisIds: selecionados.filter((id) => profissionais.some((p) => p.id === id)),
+      };
+      if (servico) await atualizarServico(servico.id, dados);
+      else await criarServico({ ...dados, ativo: true });
       onCriado();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível salvar o serviço.");
     } finally {
       setSalvando(false);
     }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Novo serviço">
+    <Modal open={open} onClose={onClose} title={servico ? "Editar serviço" : "Novo serviço"}>
       <form onSubmit={onSubmit} className="space-y-4">
         <Field label="Nome do serviço">
           <Input required value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Corte + escova" />
@@ -95,7 +103,10 @@ export function NovoServicoModal({
               </button>
             ))}
           </div>
+          <p className="mt-1.5 text-xs text-muted">Sem ninguém selecionado, o app mostra todos os profissionais.</p>
         </div>
+
+        {erro && <p className="text-sm text-danger">{erro}</p>}
 
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="outline" onClick={onClose}>

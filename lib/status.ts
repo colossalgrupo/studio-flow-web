@@ -29,6 +29,7 @@ export function statusProfissionalTone(status: StatusProfissional): Tone {
 }
 
 export function statusRepasseLabel(status: StatusRepasse): string {
+  if (status === "aguardando") return "Aguardando Asaas";
   return status === "realizado" ? "Realizado" : "Pendente";
 }
 

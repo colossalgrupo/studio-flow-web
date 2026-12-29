@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Pencil, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,7 @@ export default function ServicosPage() {
   const [profissionais, setProfissionais] = useState<Profissional[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [modalAberto, setModalAberto] = useState(false);
+  const [editando, setEditando] = useState<Servico | null>(null);
 
   function carregar() {
     setCarregando(true);
@@ -39,7 +40,12 @@ export default function ServicosPage() {
         title="Catálogo de serviços"
         description="Duração, preço-base e profissionais vinculados"
         action={
-          <Button onClick={() => setModalAberto(true)}>
+          <Button
+            onClick={() => {
+              setEditando(null);
+              setModalAberto(true);
+            }}
+          >
             <Plus className="h-4 w-4" />
             Novo serviço
           </Button>
@@ -62,6 +68,7 @@ export default function ServicosPage() {
                   <Th>Preço-base</Th>
                   <Th>Profissionais</Th>
                   <Th>Status</Th>
+                  <Th>Ações</Th>
                 </Tr>
               </Thead>
               <Tbody>
@@ -88,6 +95,19 @@ export default function ServicosPage() {
                     <Td>
                       <Badge tone={s.ativo ? "success" : "neutral"}>{s.ativo ? "Ativo" : "Inativo"}</Badge>
                     </Td>
+                    <Td>
+                      <Button
+                        variant="outline"
+                        title="Editar"
+                        aria-label={`Editar ${s.nome}`}
+                        onClick={() => {
+                          setEditando(s);
+                          setModalAberto(true);
+                        }}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    </Td>
                   </Tr>
                 ))}
               </Tbody>
@@ -100,6 +120,7 @@ export default function ServicosPage() {
         open={modalAberto}
         onClose={() => setModalAberto(false)}
         profissionais={profissionais}
+        servico={editando}
         onCriado={() => {
           setModalAberto(false);
           carregar();

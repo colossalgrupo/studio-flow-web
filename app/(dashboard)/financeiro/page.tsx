@@ -169,7 +169,11 @@ export default function FinanceiroPage() {
                           Marcar como pago
                         </Button>
                       ) : (
-                        <span className="text-xs text-muted">{r.dataRealizado && formatDate(r.dataRealizado)}</span>
+                        <span className="text-xs text-muted">
+                          {r.status === "aguardando"
+                            ? "Falta o Asaas confirmar. Pode pedir aprovação no app ou site deles."
+                            : r.dataRealizado && formatDate(r.dataRealizado)}
+                        </span>
                       )}
                     </Td>
                   </Tr>
