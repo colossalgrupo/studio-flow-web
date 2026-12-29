@@ -15,6 +15,8 @@ export interface Assinatura {
   proximaCobranca: string | null;
   cartaoCadastrado: boolean;
   pixAutorizado: boolean;
+  /** Conta que ocupou uma vaga de fundador: 3 meses sem mensalidade. */
+  fundador?: boolean;
   pix: { payload: string; imagemBase64: string | null } | null;
   pausaAte: string | null;
   excluirDadosEm: string | null;

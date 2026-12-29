@@ -60,6 +60,13 @@ export default function PlanoPage() {
     <div>
       <PageHeader title="Plano de assinatura" description="Compare e troque de plano quando quiser" />
 
+      {assinatura?.fundador && assinatura.status === "EM_TESTE" && assinatura.fimTeste && (
+        <p className="mb-4 rounded-lg bg-accent/10 p-3 text-sm text-foreground">
+          Você é um dos estabelecimentos fundadores: sem mensalidade até{" "}
+          {assinatura.fimTeste.split("-").reverse().join("/")}. A taxa por agendamento pago continua valendo.
+        </p>
+      )}
+
       {assinatura?.cobrancaAtiva && <AssinaturaCard assinatura={assinatura} onMudar={setAssinatura} />}
 
       <Card className="mb-6 border-accent/40">
