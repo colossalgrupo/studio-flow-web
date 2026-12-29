@@ -55,3 +55,33 @@ export const salvarInteressado = (id: string | null, dados: DadosInteressado) =>
   });
 
 export const obterConversa = (id: string) => apiFetch<Mensagem[]>(`/admin/interessados/${id}/conversa`);
+
+export type TipoDesconto = "PERCENTUAL" | "VALOR";
+
+export interface DadosCupom {
+  codigo: string;
+  tipo: TipoDesconto;
+  valor: number;
+  validade: string; // yyyy-MM-dd
+  /** Quantas mensalidades têm o desconto; null = todas. */
+  meses: number | null;
+  /** Só para quem ainda não pagou nenhuma mensalidade. */
+  somenteNovos: boolean;
+}
+
+export interface Cupom extends DadosCupom {
+  vencido: boolean;
+  /** Quantas contas já resgataram. */
+  usos: number;
+}
+
+export const listarCupons = () => apiFetch<Cupom[]>("/admin/cupons");
+
+export const salvarCupom = (codigoAtual: string | null, dados: DadosCupom) =>
+  apiFetch<Cupom>(codigoAtual ? `/admin/cupons/${encodeURIComponent(codigoAtual)}` : "/admin/cupons", {
+    method: codigoAtual ? "PUT" : "POST",
+    body: dados,
+  });
+
+export const excluirCupom = (codigo: string) =>
+  apiFetch<void>(`/admin/cupons/${encodeURIComponent(codigo)}`, { method: "DELETE" });

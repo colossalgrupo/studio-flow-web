@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { LogOut, Users } from "lucide-react";
+import { LogOut, TicketPercent, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -10,7 +10,10 @@ import { useAuth } from "@/lib/auth/context";
 import { cn } from "@/lib/utils";
 
 /** Áreas do painel da plataforma. Novas seções entram aqui. */
-const SECOES = [{ href: "/admin", label: "Interessados", icon: Users }];
+const SECOES = [
+  { href: "/admin", label: "Interessados", icon: Users },
+  { href: "/admin/cupons", label: "Cupons", icon: TicketPercent },
+];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { usuario, carregando, autenticado, sair } = useAuth();

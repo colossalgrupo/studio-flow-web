@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth/context";
 import { formatarTelefone } from "@/lib/telefone";
 import { formatCurrency } from "@/lib/utils";
 import {
+  aplicarCupom,
   cancelarPlano,
   gerarPix,
   iniciarCartao,
@@ -47,6 +48,14 @@ function situacao(a: Assinatura): string {
   }
 }
 
+function descricaoDoCupom({ cupom, valor, valorCheio }: Assinatura): string {
+  if (!cupom) return "";
+  const restantes = cupom.mesesRestantes;
+  const prazo =
+    restantes === null ? "em todas as mensalidades" : restantes === 1 ? "na próxima mensalidade paga" : `nas próximas ${restantes} mensalidades pagas`;
+  return `Cupom ${cupom.codigo}: ${formatCurrency(valor)} em vez de ${formatCurrency(valorCheio ?? valor)}, ${prazo}.`;
+}
+
 export function AssinaturaCard({
   assinatura,
   onMudar,
@@ -62,6 +71,7 @@ export function AssinaturaCard({
   const [confirmacao, setConfirmacao] = useState("");
   const [copiado, setCopiado] = useState(false);
   const [telefone, setTelefone] = useState("");
+  const [codigo, setCodigo] = useState("");
 
   const { status, pix } = assinatura;
   const podePagar = status !== "PAUSADA" && status !== "CANCELADA";
@@ -88,7 +98,33 @@ export function AssinaturaCard({
         <div>
           <h2 className="text-lg font-semibold">Assinatura</h2>
           <p className="mt-1 text-sm text-muted">{situacao(assinatura)}</p>
+          {assinatura.cupom && <p className="mt-2 text-sm font-medium text-accent">{descricaoDoCupom(assinatura)}</p>}
         </div>
+
+        {podePagar && !assinatura.cupom && (
+          <form
+            className="flex max-w-sm gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              executar("cupom", async () => {
+                onMudar(await aplicarCupom(codigo));
+                setCodigo("");
+              });
+            }}
+          >
+            <Input
+              aria-label="Cupom de desconto"
+              placeholder="Cupom de desconto"
+              maxLength={30}
+              value={codigo}
+              onChange={(e) => setCodigo(e.target.value.toUpperCase())}
+            />
+            <Button type="submit" variant="outline" disabled={!codigo.trim() || executando !== null}>
+              {carregando("cupom")}
+              Aplicar
+            </Button>
+          </form>
+        )}
 
         <div className="flex flex-wrap gap-2">
           {podePagar && (
