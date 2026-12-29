@@ -13,7 +13,12 @@ export interface Assinatura {
   /** Mensalidade de hoje, já com o desconto do cupom. */
   valor: number;
   valorCheio?: number;
-  cupom?: { codigo: string; mesesRestantes: number | null } | null;
+  cupom?: {
+    codigo: string;
+    mesesRestantes: number | null;
+    planos?: string[];
+    valeNoPlanoAtual?: boolean;
+  } | null;
   fimTeste: string | null; // yyyy-MM-dd
   proximaCobranca: string | null;
   cartaoCadastrado: boolean;

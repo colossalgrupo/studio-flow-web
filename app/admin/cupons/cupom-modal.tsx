@@ -7,6 +7,8 @@ import { Field, Input, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { salvarCupom, type Cupom, type TipoDesconto } from "@/services/platform";
 
+const PLANOS = ["Standard", "Black", "Diamond"];
+
 /** Novo cupom (`cupom` nulo) ou edição. Monte com `key` para reiniciar o formulário. */
 export function CupomModal({
   cupom,
@@ -24,6 +26,8 @@ export function CupomModal({
   /** Vazio = todas as mensalidades. */
   const [meses, setMeses] = useState(cupom ? String(cupom.meses ?? "") : "1");
   const [somenteNovos, setSomenteNovos] = useState(cupom?.somenteNovos ?? false);
+  /** Nenhum marcado = todos os planos. */
+  const [planos, setPlanos] = useState<string[]>(cupom?.planos ?? []);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -39,6 +43,7 @@ export function CupomModal({
         validade,
         meses: meses ? Number(meses) : null,
         somenteNovos,
+        planos,
       });
       onSalvo();
     } catch (err) {
@@ -98,6 +103,24 @@ export function CupomModal({
             />
           </Field>
         </div>
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-medium">Planos (nenhum marcado = todos)</legend>
+          <div className="flex flex-wrap gap-4">
+            {PLANOS.map((plano) => (
+              <label key={plano} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-[var(--accent)]"
+                  checked={planos.includes(plano)}
+                  onChange={(e) =>
+                    setPlanos((atual) => (e.target.checked ? [...atual, plano] : atual.filter((p) => p !== plano)))
+                  }
+                />
+                {plano}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
