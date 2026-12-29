@@ -23,10 +23,15 @@ export function ProfissionalDetalhesModal({
     ["Especialidades", p.especialidades.join(", ")],
     ["Comissão", `${p.percentualComissao}%`],
     ["Repasse", p.periodicidadeRepasse === "semanal" ? "Semanal" : "Mensal"],
-    ["Banco", p.contaBancaria.banco],
-    ["Agência", p.contaBancaria.agencia],
-    ["Conta", p.contaBancaria.conta],
-    ["Chave Pix", p.contaBancaria.chavePix],
+    ...((p.dadosBancariosProtegidos
+      ? [["Dados bancários", "Protegidos (conta de pagamento já existente)"]]
+      : [
+          ["Banco", p.contaBancaria.banco],
+          ["Agência", p.contaBancaria.agencia],
+          ["Conta", p.contaBancaria.conta],
+          ["Chave Pix", p.contaBancaria.chavePix],
+        ]) as [string, string][]),
+    ["Conta de pagamento", p.temContaDePagamento === false ? "Não criada: a comissão não é paga automaticamente" : "Ativa"],
     ["Status", statusProfissionalLabel(p.status)],
   ];
 
