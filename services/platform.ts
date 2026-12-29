@@ -67,6 +67,8 @@ export interface DadosCupom {
   meses: number | null;
   /** Só para quem ainda não pagou nenhuma mensalidade. */
   somenteNovos: boolean;
+  /** Nomes dos planos em que o desconto vale; vazio = todos. */
+  planos: string[];
 }
 
 export interface Cupom extends DadosCupom {

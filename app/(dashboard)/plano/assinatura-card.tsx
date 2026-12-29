@@ -50,6 +50,9 @@ function situacao(a: Assinatura): string {
 
 function descricaoDoCupom({ cupom, valor, valorCheio }: Assinatura): string {
   if (!cupom) return "";
+  if (cupom.valeNoPlanoAtual === false) {
+    return `Cupom ${cupom.codigo}: vale só para o plano ${cupom.planos?.join(" ou ")}, então não há desconto no plano atual.`;
+  }
   const restantes = cupom.mesesRestantes;
   const prazo =
     restantes === null ? "em todas as mensalidades" : restantes === 1 ? "na próxima mensalidade paga" : `nas próximas ${restantes} mensalidades pagas`;

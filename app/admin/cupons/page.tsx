@@ -74,6 +74,7 @@ export default function CuponsPage() {
                     <Th>Código</Th>
                     <Th>Desconto</Th>
                     <Th>Vale para</Th>
+                    <Th>Planos</Th>
                     <Th>Validade</Th>
                     <Th>Resgates</Th>
                     <Th>
@@ -92,6 +93,7 @@ export default function CuponsPage() {
                         {duracao(c.meses)}
                         {c.somenteNovos && <span className="block text-xs text-muted">Só assinante novo</span>}
                       </Td>
+                      <Td>{c.planos?.length ? c.planos.join(", ") : "Todos"}</Td>
                       <Td>
                         <span className="mr-2">{c.validade.split("-").reverse().join("/")}</span>
                         <Badge tone={c.vencido ? "danger" : "success"}>{c.vencido ? "Vencido" : "Ativo"}</Badge>
