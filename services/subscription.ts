@@ -10,7 +10,10 @@ export interface Assinatura {
   status: StatusAssinatura;
   bloqueada: boolean;
   plano: string;
+  /** Mensalidade de hoje, já com o desconto do cupom. */
   valor: number;
+  valorCheio?: number;
+  cupom?: { codigo: string; mesesRestantes: number | null } | null;
   fimTeste: string | null; // yyyy-MM-dd
   proximaCobranca: string | null;
   cartaoCadastrado: boolean;
@@ -39,6 +42,10 @@ export async function iniciarCartao(telefone?: string): Promise<string> {
 
 export function gerarPix(): Promise<Assinatura> {
   return apiFetch<Assinatura>("/assinatura/pix", { method: "POST" });
+}
+
+export function aplicarCupom(codigo: string): Promise<Assinatura> {
+  return apiFetch<Assinatura>("/assinatura/cupom", { method: "POST", body: { codigo } });
 }
 
 export function pausarPlano(): Promise<Assinatura> {
