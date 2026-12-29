@@ -117,7 +117,7 @@ export interface BloqueioAgenda {
   motivo: string;
 }
 
-export type StatusRepasse = "pendente" | "realizado";
+export type StatusRepasse = "pendente" | "aguardando" | "realizado";
 
 export interface Repasse {
   id: string;
