@@ -119,7 +119,7 @@ export default function ProfissionaisPage() {
                       </div>
                     </Td>
                     <Td className="capitalize">{p.periodicidadeRepasse}</Td>
-                    <Td className="text-muted">{p.contaBancaria.chavePix}</Td>
+                    <Td className="text-muted">{p.dadosBancariosProtegidos ? "Protegida" : p.contaBancaria.chavePix}</Td>
                     <Td>
                       <Badge tone={statusProfissionalTone(p.status)}>
                         {statusProfissionalLabel(p.status)}

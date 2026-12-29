@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { SemanaEditor } from "@/components/semana-editor";
 import { BancoInput } from "@/components/ui/banco-input";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,12 @@ import { Field, Input, Select } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Modal } from "@/components/ui/modal";
 import type { Periodicidade, Profissional, StatusProfissional } from "@/lib/types";
-import { atualizarProfissional, criarProfissional } from "@/services/professionals";
+import {
+  atualizarProfissional,
+  consultarCpf,
+  criarProfissional,
+  type ConsultaCpf,
+} from "@/services/professionals";
 import { formatarCpfCnpj, validarCpfCnpj } from "@/lib/documento";
 import { formatarTelefone } from "@/lib/telefone";
 import { erroDaSemana, type Intervalo } from "@/lib/horarios";
@@ -31,6 +36,11 @@ export function ProfissionalFormModal({
   const [nome, setNome] = useState(profissional?.nome ?? "");
   const [cpf, setCpf] = useState(profissional?.cpf ?? "");
   const [erroCpf, setErroCpf] = useState<string | null>(null);
+  // No cadastro, os outros campos só abrem depois da consulta do CPF.
+  const [consulta, setConsulta] = useState<ConsultaCpf | null>(null);
+  const [consultando, setConsultando] = useState(false);
+  const [consultaFalhou, setConsultaFalhou] = useState(false);
+  const cpfAtual = useRef(cpf);
   const [email, setEmail] = useState(profissional?.email ?? "");
   const [telefone, setTelefone] = useState(profissional?.telefone ?? "");
   const [especialidades, setEspecialidades] = useState(profissional?.especialidades.join(", ") ?? "");
@@ -63,8 +73,52 @@ export function ProfissionalFormModal({
       .catch(() => setErro("Não foi possível carregar o horário de trabalho."));
   }, [idExistente]);
 
+  const jaCadastrado = consulta?.situacao === "JA_CADASTRADO";
+  const liberado = !!profissional || consultaFalhou || (!!consulta && !jaCadastrado);
+  const protegidos = profissional?.dadosBancariosProtegidos ?? consulta?.dadosBancariosProtegidos ?? false;
+
+  function preencher(c: ConsultaCpf | null) {
+    setNome(c?.nome ?? "");
+    setEmail(c?.email ?? "");
+    setTelefone(c?.telefone ?? "");
+    setDataNascimento(c?.dataNascimento ?? "");
+    setBanco(c?.contaBancaria?.banco ?? "");
+    setAgencia(c?.contaBancaria?.agencia ?? "");
+    setConta(c?.contaBancaria?.conta ?? "");
+    setChavePix(c?.contaBancaria?.chavePix ?? "");
+  }
+
+  async function onCpfChange(valor: string) {
+    const novo = formatarCpfCnpj(valor);
+    setCpf(novo);
+    setErroCpf(null);
+    if (profissional || novo === cpfAtual.current) return;
+    cpfAtual.current = novo;
+    // Dados trazidos para um CPF não podem ficar no formulário de outro.
+    if (consulta?.situacao === "SEUS_DADOS") preencher(null);
+    setConsulta(null);
+    setConsultaFalhou(false);
+    setConsultando(false);
+    if (!validarCpfCnpj(novo)) {
+      if (novo.replace(/[^0-9A-Z]/g, "").length === 11) setErroCpf("CPF inválido.");
+      return;
+    }
+    setConsultando(true);
+    try {
+      const resposta = await consultarCpf(novo);
+      if (cpfAtual.current !== novo) return;
+      setConsulta(resposta);
+      if (resposta.situacao === "SEUS_DADOS") preencher(resposta);
+    } catch {
+      if (cpfAtual.current === novo) setConsultaFalhou(true);
+    } finally {
+      if (cpfAtual.current === novo) setConsultando(false);
+    }
+  }
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!liberado) return;
     if (!validarCpfCnpj(cpf)) {
       setErroCpf("CPF ou CNPJ inválido.");
       return;
@@ -91,6 +145,7 @@ export function ProfissionalFormModal({
         .map((s) => s.trim())
         .filter(Boolean),
       contaBancaria: { banco, agencia, conta, chavePix },
+      dadosBancariosProtegidos: protegidos,
       percentualComissao: comissao,
       periodicidadeRepasse: periodicidade,
       status,
@@ -126,21 +181,23 @@ export function ProfissionalFormModal({
       className="max-w-2xl"
     >
       <form onSubmit={onSubmit} className="space-y-4">
+        <Field label="CPF ou CNPJ" error={erroCpf ?? undefined}>
+          <Input
+            required
+            autoFocus={!profissional}
+            value={cpf}
+            disabled={profissional?.temContaDePagamento}
+            onChange={(e) => onCpfChange(e.target.value)}
+            maxLength={18}
+            placeholder="000.000.000-00 ou 00.000.000/0001-00"
+          />
+        </Field>
+        {!profissional && <AvisoCpf consulta={consulta} consultando={consultando} falhou={consultaFalhou} />}
+
+        <fieldset disabled={!liberado} className="min-w-0 space-y-4 disabled:opacity-50">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Nome completo">
             <Input required value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Ana Paula Souza" />
-          </Field>
-          <Field label="CPF ou CNPJ" error={erroCpf ?? undefined}>
-            <Input
-              required
-              value={cpf}
-              onChange={(e) => {
-                setCpf(formatarCpfCnpj(e.target.value));
-                if (erroCpf) setErroCpf(null);
-              }}
-              maxLength={18}
-              placeholder="000.000.000-00 ou 00.000.000/0001-00"
-            />
           </Field>
           <Field label="E-mail">
             <Input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -199,20 +256,27 @@ export function ProfissionalFormModal({
           </Field>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Banco">
-            <BancoInput value={banco} onChange={setBanco} />
-          </Field>
-          <Field label="Agência">
-            <Input required value={agencia} onChange={(e) => setAgencia(e.target.value)} />
-          </Field>
-          <Field label="Conta">
-            <Input required value={conta} onChange={(e) => setConta(e.target.value)} />
-          </Field>
-          <Field label="Chave Pix">
-            <Input required value={chavePix} onChange={(e) => setChavePix(e.target.value)} />
-          </Field>
-        </div>
+        {protegidos ? (
+          <p className="text-sm text-muted">
+            Os dados bancários e a chave Pix são os da conta de pagamento que este profissional já tem. Por segurança,
+            eles não aparecem aqui e não podem ser alterados.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Banco">
+              <BancoInput value={banco} onChange={setBanco} />
+            </Field>
+            <Field label="Agência">
+              <Input required value={agencia} onChange={(e) => setAgencia(e.target.value)} />
+            </Field>
+            <Field label="Conta">
+              <Input required value={conta} onChange={(e) => setConta(e.target.value)} />
+            </Field>
+            <Field label="Chave Pix">
+              <Input required value={chavePix} onChange={(e) => setChavePix(e.target.value)} />
+            </Field>
+          </div>
+        )}
 
         <Field label="Horário de trabalho">
           <Select
@@ -243,18 +307,57 @@ export function ProfissionalFormModal({
           </Field>
         )}
 
+        </fieldset>
+
         {erro && <p className="text-sm text-danger">{erro}</p>}
 
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={salvando}>
+          <Button type="submit" disabled={salvando || !liberado}>
             {salvando && <Loader2 className="h-4 w-4 animate-spin" />}
             {profissional ? "Salvar alterações" : "Salvar profissional"}
           </Button>
         </div>
       </form>
     </Modal>
+  );
+}
+
+/** O que a consulta do CPF encontrou. */
+function AvisoCpf({
+  consulta,
+  consultando,
+  falhou,
+}: {
+  consulta: ConsultaCpf | null;
+  consultando: boolean;
+  falhou: boolean;
+}) {
+  if (consultando) {
+    return (
+      <p role="status" className="flex items-center gap-2 text-sm text-muted">
+        <Loader2 className="h-4 w-4 animate-spin" /> Consultando o CPF...
+      </p>
+    );
+  }
+  let texto = "Informe o CPF para liberar os outros campos.";
+  if (falhou) texto = "Não foi possível consultar o CPF agora. Pode preencher: a conferência é refeita ao salvar.";
+  if (consulta?.situacao === "NOVO") texto = "CPF sem cadastro. Preencha os dados abaixo.";
+  if (consulta?.situacao === "JA_CADASTRADO") texto = "Este CPF já está cadastrado neste estabelecimento.";
+  if (consulta?.situacao === "SEUS_DADOS") texto = "Cadastro encontrado. Confira os dados preenchidos.";
+  if (consulta?.situacao === "CONTA_EXISTENTE") {
+    texto = consulta.temContaDePagamento
+      ? "Este CPF já tem conta de pagamento e ela será usada. Preencha os dados abaixo com a mesma data de nascimento."
+      : "CPF sem conta de pagamento. Preencha os dados abaixo.";
+  }
+  if (consulta?.temContaDePagamento && !consulta.repassePeloPainel) {
+    texto += " O repasse pelo painel não fica disponível para essa conta.";
+  }
+  return (
+    <p role="status" className="text-sm text-muted">
+      {texto}
+    </p>
   );
 }

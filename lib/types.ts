@@ -73,6 +73,9 @@ export interface Profissional {
   avatarCor: string;
   especialidades: string[];
   contaBancaria: ContaBancaria;
+  temContaDePagamento?: boolean;
+  /** Conta de pagamento aberta por outra conta: os dados bancários não vêm nem mudam. */
+  dadosBancariosProtegidos?: boolean;
   comissoes: ComissaoServico[];
   /** Comissão única do profissional, de 0 a 100. É a que o backend usa no split. */
   percentualComissao: number;

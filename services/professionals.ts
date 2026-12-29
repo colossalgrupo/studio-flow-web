@@ -43,6 +43,37 @@ interface BackendProfissional {
   contaBancaria: BackendContaBancaria;
   ativo: boolean;
   dataNascimento: string | null;
+  temContaDePagamento?: boolean;
+  dadosBancariosProtegidos?: boolean;
+}
+
+export interface ConsultaCpf {
+  situacao: "NOVO" | "JA_CADASTRADO" | "SEUS_DADOS" | "CONTA_EXISTENTE";
+  temContaDePagamento: boolean;
+  repassePeloPainel: boolean;
+  dadosBancariosProtegidos: boolean;
+  nome: string | null;
+  email: string | null;
+  telefone: string | null;
+  dataNascimento: string | null;
+  contaBancaria: BackendContaBancaria | null;
+}
+
+export async function consultarCpf(cpf: string): Promise<ConsultaCpf> {
+  if (apiConfigurada()) {
+    return apiFetch<ConsultaCpf>("/profissionais/consulta-cpf", { method: "POST", body: { cpf } });
+  }
+  return delay({
+    situacao: "NOVO",
+    temContaDePagamento: false,
+    repassePeloPainel: true,
+    dadosBancariosProtegidos: false,
+    nome: null,
+    email: null,
+    telefone: null,
+    dataNascimento: null,
+    contaBancaria: null,
+  });
 }
 
 function paraContaBancaria(c: BackendContaBancaria): ContaBancaria {
@@ -74,6 +105,8 @@ function paraProfissional(p: BackendProfissional): Profissional {
     status: p.ativo ? "ativo" : "inativo",
     criadoEm: criadoEmDoId(p.id),
     dataNascimento: p.dataNascimento ?? "",
+    temContaDePagamento: p.temContaDePagamento,
+    dadosBancariosProtegidos: p.dadosBancariosProtegidos,
   };
 }
 
@@ -86,7 +119,7 @@ function paraRequest(input: NovoProfissionalInput | Profissional) {
     especialidades: input.especialidades,
     percentualComissao: input.percentualComissao,
     periodicidadeRepasse: paraPeriodicidadeBackend(input.periodicidadeRepasse),
-    contaBancaria: input.contaBancaria,
+    contaBancaria: input.dadosBancariosProtegidos ? null : input.contaBancaria,
     ativo: input.status === "ativo",
     dataNascimento: input.dataNascimento,
   };
