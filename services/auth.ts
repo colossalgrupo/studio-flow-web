@@ -20,9 +20,11 @@ export interface LoginResponse {
   usuario: Usuario;
 }
 
+type TipoPerfil = "EMPREENDEDOR" | "CLIENTE" | "ADMIN";
+
 interface BackendAuthResponse {
   token: string;
-  tipoPerfil: "EMPREENDEDOR" | "CLIENTE";
+  tipoPerfil: TipoPerfil;
   nome: string;
   email: string;
   planoPreferido?: string | null;
@@ -32,7 +34,7 @@ interface BackendMeResponse {
   id: string;
   nome: string;
   email: string;
-  tipoPerfil: "EMPREENDEDOR" | "CLIENTE";
+  tipoPerfil: TipoPerfil;
   planoPreferido?: string | null;
 }
 
@@ -46,9 +48,9 @@ async function obterNomeDoNegocio(tokenOverride?: string): Promise<string> {
   }
 }
 
-/** Este painel é exclusivo do empreendedor — cliente final usa o app mobile. */
-function garantirEmpreendedor(tipoPerfil: "EMPREENDEDOR" | "CLIENTE") {
-  if (tipoPerfil !== "EMPREENDEDOR") {
+/** O painel é do empreendedor (e do administrador da plataforma) — cliente final usa o app mobile. */
+function garantirAcessoAoPainel(tipoPerfil: TipoPerfil) {
+  if (tipoPerfil === "CLIENTE") {
     throw new Error("Esta é a área de gestão do empreendedor. Use o app Studio Schedulle para clientes.");
   }
 }
@@ -62,13 +64,15 @@ export async function login(payload: LoginPayload): Promise<LoginResponse> {
         body: payload,
         autenticado: false,
       });
-      garantirEmpreendedor(resposta.tipoPerfil);
-      const negocio = await obterNomeDoNegocio(resposta.token);
+      garantirAcessoAoPainel(resposta.tipoPerfil);
+      const admin = resposta.tipoPerfil === "ADMIN";
+      const negocio = admin ? "" : await obterNomeDoNegocio(resposta.token);
       const usuario: Usuario = {
         id: resposta.email,
         nome: resposta.nome,
         email: resposta.email,
         negocio,
+        admin,
         planoPreferido: resposta.planoPreferido ?? undefined,
       };
       return { token: resposta.token, usuario };
@@ -98,9 +102,10 @@ export async function login(payload: LoginPayload): Promise<LoginResponse> {
 export async function obterUsuarioLogado(): Promise<Usuario> {
   if (apiConfigurada()) {
     const me = await apiFetch<BackendMeResponse>("/auth/me");
-    garantirEmpreendedor(me.tipoPerfil);
-    const negocio = await obterNomeDoNegocio();
-    return { id: me.id, nome: me.nome, email: me.email, negocio, planoPreferido: me.planoPreferido ?? undefined };
+    garantirAcessoAoPainel(me.tipoPerfil);
+    const admin = me.tipoPerfil === "ADMIN";
+    const negocio = admin ? "" : await obterNomeDoNegocio();
+    return { id: me.id, nome: me.nome, email: me.email, negocio, admin, planoPreferido: me.planoPreferido ?? undefined };
   }
   return delay(USUARIO_ATUAL, 200);
 }
@@ -111,7 +116,7 @@ export async function verificarEmail(token: string): Promise<LoginResponse> {
   const resposta = await apiFetch<BackendAuthResponse>(`/auth/verify-email?token=${encodeURIComponent(token)}`, {
     autenticado: false,
   });
-  garantirEmpreendedor(resposta.tipoPerfil);
+  garantirAcessoAoPainel(resposta.tipoPerfil);
   const negocio = await obterNomeDoNegocio(resposta.token);
   const usuario: Usuario = {
     id: resposta.email,
@@ -121,6 +126,25 @@ export async function verificarEmail(token: string): Promise<LoginResponse> {
     planoPreferido: resposta.planoPreferido ?? undefined,
   };
   return { token: resposta.token, usuario };
+}
+
+export async function pedirRedefinicaoDeSenha(email: string): Promise<void> {
+  if (!apiConfigurada()) return delay(undefined, 400);
+  await apiFetch("/auth/forgot-password", { method: "POST", body: { email }, autenticado: false });
+}
+
+export async function linkDeSenhaValido(token: string): Promise<boolean> {
+  if (!apiConfigurada()) return delay(true, 200);
+  const resposta = await apiFetch<{ valid: boolean }>(
+    `/auth/reset-password/validate?token=${encodeURIComponent(token)}`,
+    { autenticado: false },
+  );
+  return resposta.valid;
+}
+
+export async function redefinirSenha(token: string, newPassword: string): Promise<void> {
+  if (!apiConfigurada()) return delay(undefined, 400);
+  await apiFetch("/auth/reset-password", { method: "POST", body: { token, newPassword }, autenticado: false });
 }
 
 export async function logout(): Promise<void> {

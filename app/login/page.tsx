@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
@@ -18,10 +19,10 @@ export default function LoginPage() {
 }
 
 function LoginForm() {
-  const { entrar, autenticado, carregando } = useAuth();
+  const { entrar, usuario, autenticado, carregando } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const destino = searchParams.get("redirect") || "/dashboard";
+  const destino = searchParams.get("redirect") || (usuario?.admin ? "/admin" : "/dashboard");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -36,8 +37,8 @@ function LoginForm() {
     setErro(null);
     setEnviando(true);
     try {
+      // O redirecionamento sai do efeito acima, que já sabe qual é o perfil.
       await entrar({ email, senha });
-      router.replace(destino);
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Não foi possível entrar.");
     } finally {
@@ -89,6 +90,12 @@ function LoginForm() {
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             Entrar
           </Button>
+
+          <p className="text-center text-sm">
+            <Link href="/esqueci-senha" className="text-accent hover:underline">
+              Esqueci minha senha
+            </Link>
+          </p>
 
           {!apiConfigurada() && (
             <p className="text-center text-xs text-muted">

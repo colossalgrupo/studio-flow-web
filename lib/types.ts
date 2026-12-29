@@ -152,6 +152,8 @@ export interface Usuario {
   nome: string;
   email: string;
   negocio: string;
+  /** Dono da plataforma: usa o painel de gestão em /admin, não o de um negócio. */
+  admin?: boolean;
   /** Plano escolhido no formulário de assinatura, antes de existir estabelecimento. */
   planoPreferido?: string;
 }

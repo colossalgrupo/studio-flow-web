@@ -1,0 +1,57 @@
+// Gestão da plataforma (só para o administrador). Sem dados de demonstração:
+// são contatos reais, então tudo vem da API.
+import { apiFetch } from "@/lib/api/client";
+
+export type StatusInteressado = "NOVO" | "EM_CONVERSA" | "QUER_COMECAR" | "CADASTRADO" | "SEM_INTERESSE";
+
+export interface DadosInteressado {
+  telefone: string;
+  nome: string;
+  negocio: string;
+  cidade: string;
+  uf: string;
+  observacoes: string;
+  status: StatusInteressado;
+}
+
+export interface Interessado extends DadosInteressado {
+  id: string;
+  origem: "WHATSAPP" | "MANUAL";
+  criadoEm: string;
+  ultimaConversaEm: string | null;
+}
+
+export interface Mensagem {
+  daAna: boolean;
+  texto: string;
+  enviadoEm: string;
+}
+
+export interface Praca {
+  nome: string;
+  uf: string | null;
+  meta: number;
+  cadastrados: number;
+  interessados: number;
+}
+
+export interface Resumo {
+  pracas: Praca[];
+  totalInteressados: number;
+  interessadosSemCidade: number;
+  totalEstabelecimentos: number;
+  vagasFundadorUsadas: number;
+  vagasFundadorTotal: number;
+}
+
+export const obterResumo = () => apiFetch<Resumo>("/admin/resumo");
+
+export const listarInteressados = () => apiFetch<Interessado[]>("/admin/interessados");
+
+export const salvarInteressado = (id: string | null, dados: DadosInteressado) =>
+  apiFetch<Interessado>(id ? `/admin/interessados/${id}` : "/admin/interessados", {
+    method: id ? "PUT" : "POST",
+    body: dados,
+  });
+
+export const obterConversa = (id: string) => apiFetch<Mensagem[]>(`/admin/interessados/${id}/conversa`);

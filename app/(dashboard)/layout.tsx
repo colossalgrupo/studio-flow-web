@@ -22,6 +22,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       router.replace("/login");
       return;
     }
+    if (!carregando && usuario?.admin) {
+      router.replace("/admin");
+      return;
+    }
     if (!carregando && usuario && !usuario.negocio) {
       router.replace("/onboarding");
     }

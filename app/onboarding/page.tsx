@@ -74,7 +74,8 @@ function Onboarding() {
 
   useEffect(() => {
     if (!carregando && !autenticado) router.replace("/login");
-  }, [carregando, autenticado, router]);
+    if (!carregando && usuario?.admin) router.replace("/admin");
+  }, [carregando, autenticado, usuario, router]);
 
   useEffect(() => {
     // Durante o envio quem decide o destino é o onSubmit.
