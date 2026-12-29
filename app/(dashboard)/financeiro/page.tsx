@@ -27,6 +27,7 @@ export default function FinanceiroPage() {
   const [profissionais, setProfissionais] = useState<Profissional[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [processando, setProcessando] = useState<string | null>(null);
+  const [erroRepasse, setErroRepasse] = useState<string | null>(null);
 
   function carregar() {
     setCarregando(true);
@@ -48,10 +49,15 @@ export default function FinanceiroPage() {
 
   async function marcarRealizado(id: string) {
     setProcessando(id);
-    await marcarRepasseComoRealizado(id);
-    const atualizados = await listarRepasses();
-    setRepasses(atualizados);
-    setProcessando(null);
+    setErroRepasse(null);
+    try {
+      await marcarRepasseComoRealizado(id);
+      setRepasses(await listarRepasses());
+    } catch (err) {
+      setErroRepasse(err instanceof Error ? err.message : "Não foi possível fazer o repasse.");
+    } finally {
+      setProcessando(null);
+    }
   }
 
   return (
@@ -84,6 +90,12 @@ export default function FinanceiroPage() {
           Repasses por profissional
         </button>
       </div>
+
+      {erroRepasse && (
+        <p role="alert" className="mb-3 text-sm text-danger">
+          {erroRepasse}
+        </p>
+      )}
 
       <Card>
         <CardContent className="p-0">
