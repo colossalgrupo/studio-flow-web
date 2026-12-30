@@ -6,7 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { TelaDeAcesso } from "@/components/auth/tela-de-acesso";
 import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { linkDeSenhaValido, redefinirSenha } from "@/services/auth";
 
 /** Destino do link "redefinir senha" enviado por e-mail. */
@@ -69,10 +70,10 @@ function ResetPassword() {
       ) : (
         <form onSubmit={onSubmit} className="space-y-4">
           <Field label="Nova senha (mínimo 8 caracteres)">
-            <Input type="password" autoComplete="new-password" required minLength={8} value={senha} onChange={(e) => setSenha(e.target.value)} />
+            <PasswordInput autoComplete="new-password" required minLength={8} value={senha} onChange={(e) => setSenha(e.target.value)} />
           </Field>
           <Field label="Repita a senha">
-            <Input type="password" autoComplete="new-password" required minLength={8} value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} />
+            <PasswordInput autoComplete="new-password" required minLength={8} value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} />
           </Field>
           {erro && <p className="text-sm text-danger">{erro}</p>}
           <Button type="submit" className="w-full" disabled={enviando}>
