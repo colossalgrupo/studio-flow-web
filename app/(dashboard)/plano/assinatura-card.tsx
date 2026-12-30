@@ -107,11 +107,6 @@ export function AssinaturaCard({
         <div>
           <h2 className="text-lg font-semibold">Assinatura</h2>
           <p className="mt-1 text-sm text-muted">{situacao(assinatura)}</p>
-          {reembolso && status !== "CANCELADA" && (
-            <p className="mt-2 text-sm text-muted">
-              Cancelando até {data(reembolso)}, devolvemos o valor pago inteiro.
-            </p>
-          )}
           {assinatura.cupom && <p className="mt-2 text-sm font-medium text-accent">{descricaoDoCupom(assinatura)}</p>}
         </div>
 
@@ -176,11 +171,6 @@ export function AssinaturaCard({
               Pausar
             </Button>
           )}
-          {status !== "CANCELADA" && (
-            <Button variant="ghost" disabled={executando !== null} onClick={() => setCancelando((v) => !v)}>
-              Cancelar plano
-            </Button>
-          )}
         </div>
 
         {assinatura.cartaoFinal && (
@@ -236,6 +226,28 @@ export function AssinaturaCard({
           </div>
         )}
 
+        {erro && (
+          <div className="flex items-start gap-2 rounded-lg bg-danger/10 p-3 text-sm text-danger">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{erro}</span>
+          </div>
+        )}
+
+        {/* Discreto de propósito, mas sempre à mão: o cancelamento não pode ser escondido (CDC). */}
+        {status !== "CANCELADA" && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              className="text-xs text-muted underline-offset-4 hover:underline disabled:opacity-50"
+              aria-expanded={cancelando}
+              disabled={executando !== null}
+              onClick={() => setCancelando((v) => !v)}
+            >
+              Cancelar plano
+            </button>
+          </div>
+        )}
+
         {cancelando && status !== "CANCELADA" && (
           <div className="space-y-3 rounded-xl border border-danger/60 p-4">
             <p className="text-sm">
@@ -273,12 +285,6 @@ export function AssinaturaCard({
           </div>
         )}
 
-        {erro && (
-          <div className="flex items-start gap-2 rounded-lg bg-danger/10 p-3 text-sm text-danger">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{erro}</span>
-          </div>
-        )}
       </CardContent>
     </Card>
   );
