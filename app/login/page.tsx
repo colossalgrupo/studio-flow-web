@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { useAuth } from "@/lib/auth/context";
 import { apiConfigurada } from "@/lib/api/client";
 
@@ -68,8 +69,7 @@ function LoginForm() {
             />
           </Field>
           <Field label="Senha">
-            <Input
-              type="password"
+            <PasswordInput
               autoComplete="current-password"
               required
               minLength={4}
