@@ -19,6 +19,9 @@ export function ContaRecebimento({ motivo, onCriada }: { motivo?: string | null;
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
+  // CPF (11) e documento inválido não têm tipo de empresa.
+  const ehCnpj = cpfCnpj.replace(/[^0-9A-Z]/g, "").length === 14 && validarCpfCnpj(cpfCnpj);
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (cpfCnpj && !validarCpfCnpj(cpfCnpj)) {
@@ -31,7 +34,7 @@ export function ContaRecebimento({ motivo, onCriada }: { motivo?: string | null;
       await criarContaRecebimento({
         cpfCnpj,
         dataNascimento: dataNascimento || undefined,
-        companyType,
+        companyType: ehCnpj ? companyType : "",
         email,
         telefone,
       });
@@ -63,15 +66,17 @@ export function ContaRecebimento({ motivo, onCriada }: { motivo?: string | null;
             <Field label="Data de nascimento (CPF)">
               <Input type="date" value={dataNascimento} onChange={(e) => setDataNascimento(e.target.value)} />
             </Field>
-            <Field label="Tipo de empresa (CNPJ)">
-              <Select value={companyType} onChange={(e) => setCompanyType(e.target.value)}>
-                <option value="">Usar o do cadastro</option>
-                <option value="MEI">MEI</option>
-                <option value="LIMITED">Sociedade limitada</option>
-                <option value="INDIVIDUAL">Empresário individual</option>
-                <option value="ASSOCIATION">Associação</option>
-              </Select>
-            </Field>
+            {ehCnpj && (
+              <Field label="Tipo de empresa">
+                <Select value={companyType} onChange={(e) => setCompanyType(e.target.value)}>
+                  <option value="">Usar o do cadastro</option>
+                  <option value="MEI">MEI</option>
+                  <option value="LIMITED">Sociedade limitada</option>
+                  <option value="INDIVIDUAL">Empresário individual</option>
+                  <option value="ASSOCIATION">Associação</option>
+                </Select>
+              </Field>
+            )}
             <Field label="Celular">
               <Input value={telefone} maxLength={15} onChange={(e) => setTelefone(formatarTelefone(e.target.value))} />
             </Field>
