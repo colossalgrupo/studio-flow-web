@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Clock, Eye, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Ban, Clock, Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { PageHeader } from "@/components/page-header";
@@ -17,6 +17,7 @@ import { NovoBloqueioModal } from "../agenda/novo-bloqueio-modal";
 import { ExcluirProfissionalModal } from "./excluir-profissional-modal";
 import { ProfissionalDetalhesModal } from "./profissional-detalhes-modal";
 import { ProfissionalFormModal } from "./profissional-form-modal";
+import { Carregando } from "@/components/mascote/carregando";
 
 type Acao =
   | { tipo: "novo" }
@@ -79,9 +80,7 @@ export default function ProfissionaisPage() {
       <Card>
         <CardContent className="p-0">
           {carregando ? (
-            <div className="flex h-40 items-center justify-center text-muted">
-              <Loader2 className="h-5 w-5 animate-spin" />
-            </div>
+            <Carregando />
           ) : (
             <Table>
               <Thead>

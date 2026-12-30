@@ -10,6 +10,7 @@ import { EstabelecimentoSwitcher } from "@/components/estabelecimento-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/lib/auth/context";
 import { obterAssinatura } from "@/services/subscription";
+import { TelaCarregando } from "@/components/mascote/carregando";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { usuario, carregando, autenticado, sair } = useAuth();
@@ -46,9 +47,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (carregando || !autenticado || !usuario || !usuario.negocio) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background text-muted">
-        Carregando painel…
-      </div>
+      <TelaCarregando />
     );
   }
 

@@ -12,6 +12,7 @@ import type { Plano, PlanoId } from "@/lib/types";
 import { listarPlanos, obterPlanoAtual, trocarPlano } from "@/services/plans";
 import { obterAssinatura, type Assinatura } from "@/services/subscription";
 import { AssinaturaCard } from "./assinatura-card";
+import { Carregando } from "@/components/mascote/carregando";
 
 export default function PlanoPage() {
   const [planos, setPlanos] = useState<Plano[]>([]);
@@ -49,11 +50,7 @@ export default function PlanoPage() {
   }
 
   if (carregando || !planoAtual) {
-    return (
-      <div className="flex h-64 items-center justify-center text-muted">
-        <Loader2 className="h-5 w-5 animate-spin" />
-      </div>
-    );
+    return <Carregando className="h-64" />;
   }
 
   return (
