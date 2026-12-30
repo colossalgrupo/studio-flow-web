@@ -110,12 +110,31 @@ export async function obterUsuarioLogado(): Promise<Usuario> {
   return delay(USUARIO_ATUAL, 200);
 }
 
-/** Confirma o e-mail (link enviado no cadastro) e já devolve uma sessão autenticada. */
+/** Confirma o e-mail com o código de 6 dígitos e já devolve uma sessão autenticada. */
+export async function confirmarCadastro(email: string, codigo: string): Promise<LoginResponse> {
+  definirEstabelecimentoAtivo(null);
+  const resposta = await apiFetch<BackendAuthResponse>("/auth/confirmar-cadastro", {
+    method: "POST",
+    body: { email, codigo },
+    autenticado: false,
+  });
+  return sessaoDe(resposta);
+}
+
+export async function reenviarCodigo(email: string): Promise<void> {
+  await apiFetch("/auth/resend-verification", { method: "POST", body: { email }, autenticado: false });
+}
+
+/** Links de confirmação enviados antes do código continuam valendo. */
 export async function verificarEmail(token: string): Promise<LoginResponse> {
   definirEstabelecimentoAtivo(null);
   const resposta = await apiFetch<BackendAuthResponse>(`/auth/verify-email?token=${encodeURIComponent(token)}`, {
     autenticado: false,
   });
+  return sessaoDe(resposta);
+}
+
+async function sessaoDe(resposta: BackendAuthResponse): Promise<LoginResponse> {
   garantirAcessoAoPainel(resposta.tipoPerfil);
   const negocio = await obterNomeDoNegocio(resposta.token);
   const usuario: Usuario = {
