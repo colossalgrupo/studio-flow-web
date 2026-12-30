@@ -5,12 +5,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AssinaturaCard } from "@/app/(dashboard)/plano/assinatura-card";
 import { CartaoCampos, CARTAO_VAZIO, lerCartao } from "@/components/cartao-campos";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth/context";
+import { buscarCep, formatarCep } from "@/lib/cep";
 import { formatarCpfCnpj, validarCpfCnpj } from "@/lib/documento";
 import { formatarTelefone } from "@/lib/telefone";
 import { cn, formatCurrency } from "@/lib/utils";
@@ -38,6 +39,8 @@ export default function PagamentoPage() {
   const [assinatura, setAssinatura] = useState<Assinatura | null>(null);
   const [planos, setPlanos] = useState<Plano[]>([]);
   const [dados, setDados] = useState<DadosCobranca>(VAZIO);
+  // Último CEP digitado: a resposta de um anterior, que chegue atrasada, é descartada.
+  const cepAtual = useRef("");
   const [codigo, setCodigo] = useState("");
   const [executando, setExecutando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -63,7 +66,7 @@ export default function PagamentoPage() {
       setDevia(a.bloqueada);
       const salvos = a.dadosCobranca;
       if (salvos) {
-        setDados({ ...salvos, cpfCnpj: formatarCpfCnpj(salvos.cpfCnpj), telefone: formatarTelefone(salvos.telefone) });
+        setDados({ ...salvos, cpfCnpj: formatarCpfCnpj(salvos.cpfCnpj), telefone: formatarTelefone(salvos.telefone), cep: formatarCep(salvos.cep) });
       }
     });
     return () => {
@@ -118,6 +121,16 @@ export default function PagamentoPage() {
         setAssinatura(await gerarPix());
       }
     });
+  }
+
+  async function mudarCep(valor: string) {
+    const novo = formatarCep(valor);
+    setDados((d) => ({ ...d, cep: novo }));
+    if (novo === cepAtual.current) return;
+    cepAtual.current = novo;
+    const endereco = await buscarCep(novo);
+    if (!endereco || cepAtual.current !== novo) return;
+    setDados((d) => ({ ...d, logradouro: endereco.logradouro || d.logradouro, bairro: endereco.bairro || d.bairro }));
   }
 
   const campo = (nome: keyof DadosCobranca, formatar: (v: string) => string = (v) => v) => ({
@@ -229,7 +242,14 @@ export default function PagamentoPage() {
                   <Input {...campo("telefone", formatarTelefone)} type="tel" autoComplete="tel-national" maxLength={15} />
                 </Field>
                 <Field label="CEP">
-                  <Input {...campo("cep")} autoComplete="postal-code" inputMode="numeric" maxLength={9} />
+                  <Input
+                    {...campo("cep")}
+                    onChange={(e) => mudarCep(e.target.value)}
+                    autoComplete="postal-code"
+                    inputMode="numeric"
+                    placeholder="00000-000"
+                    maxLength={9}
+                  />
                 </Field>
                 <Field label="Número">
                   <Input {...campo("numero")} />

@@ -4,11 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth/context";
 import { definirEstabelecimentoAtivo } from "@/lib/auth/storage";
+import { buscarCep, formatarCep } from "@/lib/cep";
 import { formatarCpfCnpj, validarCpfCnpj } from "@/lib/documento";
 import { formatarTelefone } from "@/lib/telefone";
 import { criarEstabelecimento } from "@/services/establishment";
@@ -59,6 +60,8 @@ function Onboarding() {
   const [cidade, setCidade] = useState("");
   const [estado, setEstado] = useState("SP");
   const [cep, setCep] = useState("");
+  // Último CEP digitado: a resposta de um anterior, que chegue atrasada, é descartada.
+  const cepAtual = useRef("");
   const [cpfCnpj, setCpfCnpj] = useState("");
   const [telefone, setTelefone] = useState("");
   const [erroCpfCnpj, setErroCpfCnpj] = useState<string | null>(null);
@@ -88,10 +91,16 @@ function Onboarding() {
       // Aproveita o que já foi informado no pagamento.
       setCpfCnpj((v) => v || formatarCpfCnpj(dados.cpfCnpj));
       setTelefone((v) => v || formatarTelefone(dados.telefone));
-      setCep((v) => v || dados.cep);
+      setCep((v) => v || formatarCep(dados.cep));
       setLogradouro((v) => v || dados.logradouro);
       setNumero((v) => v || dados.numero);
       setBairro((v) => v || dados.bairro);
+      // O pagamento não pede cidade nem estado: vêm do CEP, se nada foi digitado aqui.
+      buscarCep(dados.cep).then((endereco) => {
+        if (cancelado || !endereco || cepAtual.current) return;
+        setCidade((v) => v || endereco.cidade);
+        setEstado(endereco.estado);
+      });
     });
     return () => {
       cancelado = true;
@@ -110,6 +119,19 @@ function Onboarding() {
     // Durante o envio quem decide o destino é o onSubmit.
     if (!carregando && !enviando && !adicionando && usuario?.negocio) router.replace("/dashboard");
   }, [carregando, enviando, adicionando, usuario, router]);
+
+  async function mudarCep(valor: string) {
+    const novo = formatarCep(valor);
+    setCep(novo);
+    if (novo === cepAtual.current) return;
+    cepAtual.current = novo;
+    const endereco = await buscarCep(novo);
+    if (!endereco || cepAtual.current !== novo) return;
+    setLogradouro((v) => endereco.logradouro || v);
+    setBairro((v) => endereco.bairro || v);
+    setCidade(endereco.cidade);
+    setEstado(endereco.estado);
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -199,7 +221,15 @@ function Onboarding() {
           <p className="pt-2 text-sm font-medium text-foreground">Endereço</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Field label="CEP">
-              <Input required value={cep} onChange={(e) => setCep(e.target.value)} placeholder="00000-000" maxLength={9} />
+              <Input
+                required
+                value={cep}
+                onChange={(e) => mudarCep(e.target.value)}
+                autoComplete="postal-code"
+                inputMode="numeric"
+                placeholder="00000-000"
+                maxLength={9}
+              />
             </Field>
             <Field label="Número">
               <Input required value={numero} onChange={(e) => setNumero(e.target.value)} />
