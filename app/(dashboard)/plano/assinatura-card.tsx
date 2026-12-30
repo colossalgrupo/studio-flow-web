@@ -1,19 +1,18 @@
 "use client";
 
 import { AlertCircle, Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CartaoCampos, CARTAO_VAZIO, lerCartao } from "@/components/cartao-campos";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth/context";
-import { formatarTelefone } from "@/lib/telefone";
 import { formatCurrency } from "@/lib/utils";
 import {
   aplicarCupom,
   cancelarPlano,
   gerarPix,
-  iniciarCartao,
+  pagarComCartao,
   pausarPlano,
   retomarPlano,
   type Assinatura,
@@ -28,11 +27,13 @@ function data(iso: string | null): string {
 function situacao(a: Assinatura): string {
   const valor = formatCurrency(a.valor);
   switch (a.status) {
+    case "AGUARDANDO_PAGAMENTO":
+      return `Falta o primeiro pagamento, de ${valor}, para liberar o acesso.`;
     case "EM_TESTE":
       if (a.cartaoCadastrado) {
-        return `Período grátis. Em ${data(a.fimTeste)} a mensalidade de ${valor} é cobrada no cartão. Cancelando antes, nada é cobrado.`;
+        return `Sem mensalidade até ${data(a.fimTeste)}, quando ${valor} é cobrado no cartão.`;
       }
-      return `Período grátis até ${data(a.fimTeste)}. Para continuar depois, cadastre um cartão ou pague pelo Pix (${valor} por mês). Sem isso, o acesso é pausado e nada é debitado.`;
+      return `Sem mensalidade até ${data(a.fimTeste)}. Para continuar depois, cadastre um cartão ou pague pelo Pix (${valor} por mês).`;
     case "ATIVA":
       if (a.pixAutorizado) return `Em dia. A próxima mensalidade sai pelo Pix Automático em ${data(a.proximaCobranca)}.`;
       if (a.cartaoCadastrado) return `Em dia. A próxima mensalidade é cobrada no cartão em ${data(a.proximaCobranca)}.`;
@@ -44,7 +45,11 @@ function situacao(a: Assinatura): string {
     case "INADIMPLENTE":
       return "A última cobrança não foi paga. Cadastre o cartão de novo ou pague pelo Pix para liberar o acesso.";
     case "CANCELADA":
-      return `Plano cancelado. Você usa até ${data(a.excluirDadosEm)}, quando os dados são apagados.`;
+      if (a.estornoPendente) return "Plano cancelado. O estorno do valor pago está em processamento.";
+      if (a.estornadoEm) return `Plano cancelado. O valor pago foi estornado em ${data(a.estornadoEm)}.`;
+      return a.bloqueada
+        ? "Plano cancelado. Para voltar, escolha como pagar."
+        : `Plano cancelado. Você usa até ${data(a.excluirDadosEm)}, quando os dados são apagados.`;
   }
 }
 
@@ -66,19 +71,20 @@ export function AssinaturaCard({
   assinatura: Assinatura;
   onMudar: (nova: Assinatura) => void;
 }) {
-  const router = useRouter();
-  const { sair } = useAuth();
+  const { usuario, sair } = useAuth();
   const [executando, setExecutando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [cancelando, setCancelando] = useState(false);
   const [confirmacao, setConfirmacao] = useState("");
   const [copiado, setCopiado] = useState(false);
-  const [telefone, setTelefone] = useState("");
+  const [trocandoCartao, setTrocandoCartao] = useState(false);
+  const [cartao, setCartao] = useState(CARTAO_VAZIO);
   const [codigo, setCodigo] = useState("");
 
   const { status, pix } = assinatura;
-  const podePagar = status !== "PAUSADA" && status !== "CANCELADA";
+  const podePagar = status !== "PAUSADA" && (status !== "CANCELADA" || assinatura.bloqueada);
   const podePix = podePagar && (!assinatura.pixAutorizado || assinatura.bloqueada);
+  const reembolso = assinatura.reembolsoAte;
   const podePausar = status === "EM_TESTE" || status === "ATIVA";
 
   async function executar(nome: string, acao: () => Promise<void>) {
@@ -101,6 +107,11 @@ export function AssinaturaCard({
         <div>
           <h2 className="text-lg font-semibold">Assinatura</h2>
           <p className="mt-1 text-sm text-muted">{situacao(assinatura)}</p>
+          {reembolso && status !== "CANCELADA" && (
+            <p className="mt-2 text-sm text-muted">
+              Cancelando até {data(reembolso)}, devolvemos o valor pago inteiro.
+            </p>
+          )}
           {assinatura.cupom && <p className="mt-2 text-sm font-medium text-accent">{descricaoDoCupom(assinatura)}</p>}
         </div>
 
@@ -131,16 +142,8 @@ export function AssinaturaCard({
 
         <div className="flex flex-wrap gap-2">
           {podePagar && (
-            <Button
-              disabled={executando !== null}
-              onClick={() =>
-                executar("cartao", async () => {
-                  window.location.assign(await iniciarCartao(telefone || undefined));
-                })
-              }
-            >
-              {carregando("cartao")}
-              {assinatura.cartaoCadastrado ? "Trocar cartão" : "Cadastrar cartão"}
+            <Button disabled={executando !== null} onClick={() => setTrocandoCartao((v) => !v)}>
+              {assinatura.cartaoCadastrado ? "Trocar cartão" : "Pagar com cartão"}
             </Button>
           )}
           {podePix && (
@@ -180,16 +183,35 @@ export function AssinaturaCard({
           )}
         </div>
 
-        {/* Só aparece quando o cadastro do negócio não tem um celular aceito. */}
-        {(telefone || erro?.includes("telefone")) && (
-          <Input
-            aria-label="Celular com DDD"
-            type="tel"
-            placeholder="Celular com DDD: (11) 98765-4321"
-            maxLength={15}
-            value={telefone}
-            onChange={(e) => setTelefone(formatarTelefone(e.target.value))}
-          />
+        {assinatura.cartaoFinal && (
+          <p className="text-sm text-muted">
+            Cartão {assinatura.cartaoBandeira} final {assinatura.cartaoFinal}
+          </p>
+        )}
+
+        {trocandoCartao && podePagar && (
+          <form
+            className="max-w-sm space-y-4 rounded-xl border border-border p-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              executar("cartao", async () => {
+                const lido = lerCartao(cartao);
+                if (typeof lido === "string") throw new Error(lido);
+                onMudar(await pagarComCartao(lido, usuario!.email));
+                setCartao(CARTAO_VAZIO);
+                setTrocandoCartao(false);
+              });
+            }}
+          >
+            <CartaoCampos cartao={cartao} onMudar={setCartao} />
+            <p className="text-xs text-muted">
+              {assinatura.bloqueada ? `Você paga ${formatCurrency(assinatura.valor)} agora.` : "Nada é cobrado agora."}
+            </p>
+            <Button type="submit" className="w-full" disabled={executando !== null}>
+              {carregando("cartao")}
+              Salvar cartão
+            </Button>
+          </form>
         )}
 
         {pix && podePagar && (
@@ -198,7 +220,11 @@ export function AssinaturaCard({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={`data:image/png;base64,${pix.imagemBase64}`} alt="QR Code Pix" width={220} height={220} />
             )}
-            <p className="text-sm text-muted">Ao pagar, você autoriza também as mensalidades seguintes pelo Pix Automático.</p>
+            <p className="text-sm text-muted">
+              {pix.automatico === false
+                ? "Este QR Code paga um mês. Avisamos por e-mail antes do próximo vencimento."
+                : "Ao pagar, você autoriza também as mensalidades seguintes pelo Pix Automático."}
+            </p>
             <p className="max-w-full break-all font-mono text-xs">{pix.payload}</p>
             <Button
               size="sm"
@@ -214,8 +240,11 @@ export function AssinaturaCard({
           <div className="space-y-3 rounded-xl border border-danger/60 p-4">
             <p className="text-sm">
               O cancelamento apaga os dados do seu negócio (profissionais, serviços, horários e agenda) e não pode ser
-              desfeito. Se o mês já foi pago, eles são apagados no fim dele. Os registros de pagamento que a lei exige são
-              mantidos. Digite <strong>CANCELAR</strong> para confirmar.
+              desfeito.{" "}
+              {reembolso
+                ? `Você está dentro dos 7 dias: o valor pago é devolvido inteiro e os dados são apagados agora.`
+                : "Se o mês já foi pago, eles são apagados no fim dele."}{" "}
+              Os registros de pagamento que a lei exige são mantidos. Digite <strong>CANCELAR</strong> para confirmar.
             </p>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input aria-label="Confirmação" value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} />
@@ -228,7 +257,8 @@ export function AssinaturaCard({
                     if (nova.bloqueada) {
                       // Dados já apagados: não sobrou painel para mostrar.
                       await sair();
-                      router.replace("/login");
+                      // Navegação completa: ao sair, o layout do painel manda para /login e apagaria o aviso.
+                      window.location.replace(reembolso ? "/login?estorno=1" : "/login");
                     } else {
                       setCancelando(false);
                       onMudar(nova);

@@ -57,6 +57,12 @@ function LoginForm() {
           <p className="mt-1 text-sm text-muted">Painel de gestão para o seu negócio</p>
         </div>
 
+        {searchParams.has("estorno") && (
+          <p role="status" className="mb-4 rounded-lg bg-accent/10 p-3 text-sm">
+            Cancelamento recebido. O valor pago será devolvido e enviamos a confirmação para o seu e-mail.
+          </p>
+        )}
+
         <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-border bg-surface p-6 shadow-sm">
           <Field label="E-mail">
             <Input
@@ -84,6 +90,13 @@ function LoginForm() {
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{erro}</span>
             </div>
+          )}
+          {erro?.startsWith("Verifique seu e-mail") && (
+            <p className="text-center text-sm">
+              <Link href={`/confirmar-email?email=${encodeURIComponent(email)}`} className="text-accent hover:underline">
+                Confirmar meu e-mail com o código
+              </Link>
+            </p>
           )}
 
           <Button type="submit" className="w-full" disabled={enviando}>

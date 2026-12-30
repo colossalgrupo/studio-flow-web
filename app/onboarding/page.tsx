@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
@@ -69,6 +70,34 @@ function Onboarding() {
   // "?novo=1": quem já tem um negócio cadastrando outro, dentro do limite do plano.
   const adicionando = useSearchParams().has("novo");
 
+  const [cobranca, setCobranca] = useState(false);
+
+  // Com a cobrança ligada o estabelecimento só é cadastrado depois do primeiro pagamento.
+  useEffect(() => {
+    if (!autenticado) return;
+    let cancelado = false;
+    obterAssinatura().then((a) => {
+      if (cancelado || !a) return;
+      if (a.cobrancaAtiva && a.bloqueada) {
+        router.replace("/pagamento");
+        return;
+      }
+      setCobranca(a.cobrancaAtiva);
+      const dados = a.dadosCobranca;
+      if (!dados) return;
+      // Aproveita o que já foi informado no pagamento.
+      setCpfCnpj((v) => v || formatarCpfCnpj(dados.cpfCnpj));
+      setTelefone((v) => v || formatarTelefone(dados.telefone));
+      setCep((v) => v || dados.cep);
+      setLogradouro((v) => v || dados.logradouro);
+      setNumero((v) => v || dados.numero);
+      setBairro((v) => v || dados.bairro);
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [autenticado, router]);
+
   const documento = cpfCnpj.replace(/\D/g, "");
   const ehCnpj = documento.length > 11;
 
@@ -107,10 +136,8 @@ function Onboarding() {
         window.location.assign("/dashboard");
         return;
       }
-      // Com a cobrança ligada, a próxima tela é a escolha do pagamento (cartão ou Pix).
-      const assinatura = await obterAssinatura();
       await atualizarUsuario();
-      router.replace(assinatura?.cobrancaAtiva ? "/plano" : "/dashboard");
+      router.replace("/dashboard");
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Não foi possível criar o estabelecimento.");
       setEnviando(false);
@@ -261,6 +288,13 @@ function Onboarding() {
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             Criar estabelecimento
           </Button>
+          {cobranca && !adicionando && (
+            <p className="text-center text-sm">
+              <Link href="/pagamento" className="text-accent hover:underline">
+                Ver minha assinatura ou cancelar
+              </Link>
+            </p>
+          )}
         </form>
       </div>
     </div>
