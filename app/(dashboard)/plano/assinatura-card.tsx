@@ -1,7 +1,6 @@
 "use client";
 
 import { AlertCircle, Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CartaoCampos, CARTAO_VAZIO, lerCartao } from "@/components/cartao-campos";
 import { Button } from "@/components/ui/button";
@@ -72,7 +71,6 @@ export function AssinaturaCard({
   assinatura: Assinatura;
   onMudar: (nova: Assinatura) => void;
 }) {
-  const router = useRouter();
   const { usuario, sair } = useAuth();
   const [executando, setExecutando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -259,7 +257,8 @@ export function AssinaturaCard({
                     if (nova.bloqueada) {
                       // Dados já apagados: não sobrou painel para mostrar.
                       await sair();
-                      router.replace(reembolso ? "/login?estorno=1" : "/login");
+                      // Navegação completa: ao sair, o layout do painel manda para /login e apagaria o aviso.
+                      window.location.replace(reembolso ? "/login?estorno=1" : "/login");
                     } else {
                       setCancelando(false);
                       onMudar(nova);
