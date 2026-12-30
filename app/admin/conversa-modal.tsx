@@ -1,7 +1,7 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Carregando } from "@/components/mascote/carregando";
 import { Modal } from "@/components/ui/modal";
 import { cn, formatDateTime } from "@/lib/utils";
 import { obterConversa, type Interessado, type Mensagem } from "@/services/platform";
@@ -21,7 +21,7 @@ export function ConversaModal({ interessado, onClose }: { interessado: Interessa
       {erro ? (
         <p className="text-sm text-danger">{erro}</p>
       ) : !mensagens ? (
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted" />
+        <Carregando />
       ) : (
         <div className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto">
           {mensagens.map((m, i) => (

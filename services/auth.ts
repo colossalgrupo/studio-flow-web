@@ -43,8 +43,10 @@ async function obterNomeDoNegocio(tokenOverride?: string): Promise<string> {
   try {
     const estabelecimento = await apiFetch<{ nome: string }>("/estabelecimentos/me", { tokenOverride });
     return estabelecimento.nome;
-  } catch {
-    return "";
+  } catch (err) {
+    // Só "não existe" leva ao cadastro; falha do servidor não pode parecer conta sem negócio.
+    if (err instanceof ApiError && err.status === 404) return "";
+    throw err;
   }
 }
 

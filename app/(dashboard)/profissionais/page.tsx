@@ -1,7 +1,7 @@
 "use client";
 
 import { Ban, Clock, Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -18,39 +18,33 @@ import { ExcluirProfissionalModal } from "./excluir-profissional-modal";
 import { ProfissionalDetalhesModal } from "./profissional-detalhes-modal";
 import { ProfissionalFormModal } from "./profissional-form-modal";
 import { Carregando } from "@/components/mascote/carregando";
+import { FalhaAoCarregar } from "@/components/mascote/falha";
+import { useCarregamento } from "@/lib/use-carregamento";
 
 type Acao =
   | { tipo: "novo" }
   | { tipo: "ver" | "editar" | "excluir" | "extra" | "bloquear"; profissional: Profissional };
 
 export default function ProfissionaisPage() {
-  const [profissionais, setProfissionais] = useState<Profissional[]>([]);
-  const [carregando, setCarregando] = useState(true);
+  const { dados, carregando, falha, recarregar } = useCarregamento(listarProfissionais);
   const [busca, setBusca] = useState("");
   const [acao, setAcao] = useState<Acao | null>(null);
-
-  function carregar() {
-    setCarregando(true);
-    listarProfissionais().then((data) => {
-      setProfissionais(data);
-      setCarregando(false);
-    });
-  }
-
-  useEffect(carregar, []);
 
   // Referência estável: o modal de bloqueio reinicia o formulário quando a lista muda.
   const bloqueioDe = useMemo(() => (acao?.tipo === "bloquear" ? [acao.profissional] : []), [acao]);
 
   const filtrados = useMemo(
     () =>
-      profissionais.filter(
+      (dados ?? []).filter(
         (p) =>
           p.nome.toLowerCase().includes(busca.toLowerCase()) ||
           p.especialidades.some((e) => e.toLowerCase().includes(busca.toLowerCase())),
       ),
-    [profissionais, busca],
+    [dados, busca],
   );
+
+  if (carregando) return <Carregando className="h-96" />;
+  if (falha || !dados) return <FalhaAoCarregar erro={falha} onTentarDeNovo={recarregar} />;
 
   return (
     <div>
@@ -79,113 +73,109 @@ export default function ProfissionaisPage() {
 
       <Card>
         <CardContent className="p-0">
-          {carregando ? (
-            <Carregando />
-          ) : (
-            <Table>
-              <Thead>
-                <Tr>
-                  <Th>Profissional</Th>
-                  <Th>Especialidades</Th>
-                  <Th>Repasse</Th>
-                  <Th>Chave Pix</Th>
-                  <Th>Status</Th>
-                  <Th className="text-right">Ações</Th>
+          <Table>
+            <Thead>
+              <Tr>
+                <Th>Profissional</Th>
+                <Th>Especialidades</Th>
+                <Th>Repasse</Th>
+                <Th>Chave Pix</Th>
+                <Th>Status</Th>
+                <Th className="text-right">Ações</Th>
+              </Tr>
+            </Thead>
+            <Tbody>
+              {filtrados.map((p) => (
+                <Tr key={p.id}>
+                  <Td>
+                    <div className="flex items-center gap-3">
+                      <Avatar nome={p.nome} cor={p.avatarCor} />
+                      <div>
+                        <p className="font-medium">{p.nome}</p>
+                        <p className="text-xs text-muted">{p.email}</p>
+                      </div>
+                    </div>
+                  </Td>
+                  <Td>
+                    <div className="flex flex-wrap gap-1">
+                      {p.especialidades.slice(0, 2).map((e) => (
+                        <Badge key={e} tone="accent">
+                          {e}
+                        </Badge>
+                      ))}
+                      {p.especialidades.length > 2 && (
+                        <Badge tone="neutral">+{p.especialidades.length - 2}</Badge>
+                      )}
+                    </div>
+                  </Td>
+                  <Td className="capitalize">{p.periodicidadeRepasse}</Td>
+                  <Td className="text-muted">{p.dadosBancariosProtegidos ? "Protegida" : p.contaBancaria.chavePix}</Td>
+                  <Td>
+                    <Badge tone={statusProfissionalTone(p.status)}>
+                      {statusProfissionalLabel(p.status)}
+                    </Badge>
+                  </Td>
+                  <Td>
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        title="Ver dados"
+                        aria-label={`Ver dados de ${p.nome}`}
+                        onClick={() => setAcao({ tipo: "ver", profissional: p })}
+                      >
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        title="Editar"
+                        aria-label={`Editar ${p.nome}`}
+                        onClick={() => setAcao({ tipo: "editar", profissional: p })}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        title="Horário extra"
+                        aria-label={`Adicionar horário extra para ${p.nome}`}
+                        onClick={() => setAcao({ tipo: "extra", profissional: p })}
+                      >
+                        <Clock className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        title="Bloquear horário"
+                        aria-label={`Bloquear horário de ${p.nome}`}
+                        onClick={() => setAcao({ tipo: "bloquear", profissional: p })}
+                      >
+                        <Ban className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        title="Excluir"
+                        aria-label={`Excluir ${p.nome}`}
+                        className="text-danger"
+                        onClick={() => setAcao({ tipo: "excluir", profissional: p })}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </Td>
                 </Tr>
-              </Thead>
-              <Tbody>
-                {filtrados.map((p) => (
-                  <Tr key={p.id}>
-                    <Td>
-                      <div className="flex items-center gap-3">
-                        <Avatar nome={p.nome} cor={p.avatarCor} />
-                        <div>
-                          <p className="font-medium">{p.nome}</p>
-                          <p className="text-xs text-muted">{p.email}</p>
-                        </div>
-                      </div>
-                    </Td>
-                    <Td>
-                      <div className="flex flex-wrap gap-1">
-                        {p.especialidades.slice(0, 2).map((e) => (
-                          <Badge key={e} tone="accent">
-                            {e}
-                          </Badge>
-                        ))}
-                        {p.especialidades.length > 2 && (
-                          <Badge tone="neutral">+{p.especialidades.length - 2}</Badge>
-                        )}
-                      </div>
-                    </Td>
-                    <Td className="capitalize">{p.periodicidadeRepasse}</Td>
-                    <Td className="text-muted">{p.dadosBancariosProtegidos ? "Protegida" : p.contaBancaria.chavePix}</Td>
-                    <Td>
-                      <Badge tone={statusProfissionalTone(p.status)}>
-                        {statusProfissionalLabel(p.status)}
-                      </Badge>
-                    </Td>
-                    <Td>
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          title="Ver dados"
-                          aria-label={`Ver dados de ${p.nome}`}
-                          onClick={() => setAcao({ tipo: "ver", profissional: p })}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          title="Editar"
-                          aria-label={`Editar ${p.nome}`}
-                          onClick={() => setAcao({ tipo: "editar", profissional: p })}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          title="Horário extra"
-                          aria-label={`Adicionar horário extra para ${p.nome}`}
-                          onClick={() => setAcao({ tipo: "extra", profissional: p })}
-                        >
-                          <Clock className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          title="Bloquear horário"
-                          aria-label={`Bloquear horário de ${p.nome}`}
-                          onClick={() => setAcao({ tipo: "bloquear", profissional: p })}
-                        >
-                          <Ban className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          title="Excluir"
-                          aria-label={`Excluir ${p.nome}`}
-                          className="text-danger"
-                          onClick={() => setAcao({ tipo: "excluir", profissional: p })}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </Td>
-                  </Tr>
-                ))}
-                {filtrados.length === 0 && (
-                  <Tr>
-                    <Td colSpan={6} className="py-10 text-center text-muted">
-                      Nenhum profissional encontrado.
-                    </Td>
-                  </Tr>
-                )}
-              </Tbody>
-            </Table>
-          )}
+              ))}
+              {filtrados.length === 0 && (
+                <Tr>
+                  <Td colSpan={6} className="py-10 text-center text-muted">
+                    Nenhum profissional encontrado.
+                  </Td>
+                </Tr>
+              )}
+            </Tbody>
+          </Table>
         </CardContent>
       </Card>
 
@@ -195,7 +185,7 @@ export default function ProfissionaisPage() {
           onClose={() => setAcao(null)}
           onSalvo={() => {
             setAcao(null);
-            carregar();
+            recarregar();
           }}
         />
       )}
@@ -227,7 +217,7 @@ export default function ProfissionaisPage() {
           onClose={() => setAcao(null)}
           onExcluido={() => {
             setAcao(null);
-            carregar();
+            recarregar();
           }}
         />
       )}

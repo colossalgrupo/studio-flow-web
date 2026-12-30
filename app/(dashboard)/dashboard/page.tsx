@@ -1,7 +1,6 @@
 "use client";
 
 import { CalendarCheck2, TrendingUp, Users, Wallet } from "lucide-react";
-import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { RevenueChart } from "@/components/revenue-chart";
 import { StatCard } from "@/components/stat-card";
@@ -13,32 +12,21 @@ import { obterResumoDashboard } from "@/services/dashboard";
 import { listarAgendamentos } from "@/services/schedule";
 import { listarProfissionais } from "@/services/professionals";
 import { listarServicos } from "@/services/services";
-import type { Agendamento, DashboardResumo, Profissional, Servico } from "@/lib/types";
 import { statusAgendamentoTone, statusAgendamentoLabel } from "@/lib/status";
 import { Carregando } from "@/components/mascote/carregando";
+import { FalhaAoCarregar } from "@/components/mascote/falha";
+import { useCarregamento } from "@/lib/use-carregamento";
+
+function buscar() {
+  return Promise.all([obterResumoDashboard(), listarAgendamentos(), listarProfissionais(), listarServicos()]);
+}
 
 export default function DashboardPage() {
-  const [resumo, setResumo] = useState<DashboardResumo | null>(null);
-  const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
-  const [profissionais, setProfissionais] = useState<Profissional[]>([]);
-  const [servicos, setServicos] = useState<Servico[]>([]);
-  const [carregando, setCarregando] = useState(true);
+  const { dados, carregando, falha, recarregar } = useCarregamento(buscar);
 
-  useEffect(() => {
-    Promise.all([obterResumoDashboard(), listarAgendamentos(), listarProfissionais(), listarServicos()]).then(
-      ([r, a, p, s]) => {
-        setResumo(r);
-        setAgendamentos(a);
-        setProfissionais(p);
-        setServicos(s);
-        setCarregando(false);
-      },
-    );
-  }, []);
-
-  if (carregando || !resumo) {
-    return <Carregando className="h-64" />;
-  }
+  if (carregando) return <Carregando className="h-96" />;
+  if (falha || !dados) return <FalhaAoCarregar erro={falha} onTentarDeNovo={recarregar} />;
+  const [resumo, agendamentos, profissionais, servicos] = dados;
 
   const proximos = agendamentos
     .filter((a) => a.status === "confirmado" || a.status === "pendente")
