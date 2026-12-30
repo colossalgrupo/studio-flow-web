@@ -1,14 +1,14 @@
 "use client";
 
 import { Ban, Clock, Plus, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCurrency, formatTime } from "@/lib/utils";
 import { statusAgendamentoLabel, statusAgendamentoTone } from "@/lib/status";
-import type { Agendamento, BloqueioAgenda, Profissional, Servico } from "@/lib/types";
+import type { Agendamento, BloqueioAgenda } from "@/lib/types";
 import { listarHorariosExtras, removerHorarioExtra, type HorarioExtra } from "@/services/hours";
 import { listarProfissionais } from "@/services/professionals";
 import { listarAgendamentos, listarBloqueios, removerBloqueio } from "@/services/schedule";
@@ -16,39 +16,24 @@ import { listarServicos } from "@/services/services";
 import { HorarioExtraModal } from "./horario-extra-modal";
 import { NovoBloqueioModal } from "./novo-bloqueio-modal";
 import { Carregando } from "@/components/mascote/carregando";
+import { FalhaAoCarregar } from "@/components/mascote/falha";
+import { useCarregamento } from "@/lib/use-carregamento";
 
 type ItemAgenda =
   | { tipo: "agendamento"; inicio: string; fim: string; dados: Agendamento }
   | { tipo: "bloqueio"; inicio: string; fim: string; dados: BloqueioAgenda }
   | { tipo: "extra"; inicio: string; fim: string; dados: HorarioExtra };
 
+function buscar() {
+  return Promise.all([listarProfissionais(), listarServicos(), listarAgendamentos(), listarBloqueios(), listarHorariosExtras()]);
+}
+
 export default function AgendaPage() {
-  const [profissionais, setProfissionais] = useState<Profissional[]>([]);
-  const [servicos, setServicos] = useState<Servico[]>([]);
-  const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
-  const [bloqueios, setBloqueios] = useState<BloqueioAgenda[]>([]);
-  const [extras, setExtras] = useState<HorarioExtra[]>([]);
+  const { dados, carregando, falha, recarregar } = useCarregamento(buscar);
   const [extraAberto, setExtraAberto] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [profissionalId, setProfissionalId] = useState<string>("todos");
-  const [carregando, setCarregando] = useState(true);
   const [modalAberto, setModalAberto] = useState(false);
-
-  function carregar() {
-    setCarregando(true);
-    Promise.all([listarProfissionais(), listarServicos(), listarAgendamentos(), listarBloqueios(), listarHorariosExtras()]).then(
-      ([p, s, a, b, e]) => {
-        setExtras(e);
-        setProfissionais(p);
-        setServicos(s);
-        setAgendamentos(a);
-        setBloqueios(b);
-        setCarregando(false);
-      },
-    );
-  }
-
-  useEffect(carregar, []);
 
   async function remover(item: ItemAgenda) {
     const oque = item.tipo === "extra" ? "o horário extra" : "o bloqueio";
@@ -56,15 +41,15 @@ export default function AgendaPage() {
     setErro(null);
     try {
       await (item.tipo === "extra" ? removerHorarioExtra(item.dados.id) : removerBloqueio(item.dados.id));
-      carregar();
+      recarregar();
     } catch (err) {
       setErro(err instanceof Error ? err.message : `Não foi possível remover ${oque}.`);
     }
   }
 
-  const nomeServico = (id: string) => servicos.find((s) => s.id === id)?.nome ?? "—";
-
   const porDia = useMemo(() => {
+    if (!dados) return [];
+    const [, , agendamentos, bloqueios, extras] = dados;
     const itens: ItemAgenda[] = [
       ...agendamentos
         .filter((a) => a.status !== "cancelado")
@@ -84,7 +69,12 @@ export default function AgendaPage() {
       grupos.set(dia, [...(grupos.get(dia) ?? []), item]);
     }
     return Array.from(grupos.entries()).sort(([a], [b]) => a.localeCompare(b));
-  }, [agendamentos, bloqueios, extras, profissionalId]);
+  }, [dados, profissionalId]);
+
+  if (carregando) return <Carregando className="h-96" />;
+  if (falha || !dados) return <FalhaAoCarregar erro={falha} onTentarDeNovo={recarregar} />;
+  const [profissionais, servicos] = dados;
+  const nomeServico = (id: string) => servicos.find((s) => s.id === id)?.nome ?? "—";
 
   return (
     <div>
@@ -135,86 +125,82 @@ export default function AgendaPage() {
 
       {erro && <p className="mb-4 text-sm text-danger">{erro}</p>}
 
-      {carregando ? (
-        <Carregando />
-      ) : (
-        <div className="space-y-6">
-          {porDia.map(([dia, itens]) => (
-            <Card key={dia}>
-              <CardContent>
-                <h3 className="mb-3 text-sm font-semibold capitalize text-muted">
-                  {new Date(`${dia}T00:00:00`).toLocaleDateString("pt-BR", {
-                    weekday: "long",
-                    day: "2-digit",
-                    month: "long",
-                  })}
-                </h3>
-                <div className="divide-y divide-border">
-                  {itens.map((item) => (
-                    <div key={item.tipo + item.dados.id} className="flex items-center justify-between gap-3 py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-20 shrink-0 text-sm font-medium">
-                          {formatTime(item.inicio)}–{formatTime(item.fim)}
-                        </div>
-                        {item.tipo === "agendamento" ? (
-                          <div>
-                            <p className="text-sm font-medium">{item.dados.clienteNome}</p>
-                            <p className="text-xs text-muted">
-                              {nomeServico(item.dados.servicoId)} ·{" "}
-                              {profissionais.find((p) => p.id === item.dados.profissionalId)?.nome}
-                            </p>
-                          </div>
-                        ) : item.tipo === "extra" ? (
-                          <div className="flex items-center gap-2 text-sm text-muted">
-                            <Clock className="h-4 w-4" />
-                            <span>
-                              Horário extra · {profissionais.find((p) => p.id === item.dados.profissionalId)?.nome}
-                            </span>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-2 text-sm text-muted">
-                            <Ban className="h-4 w-4" />
-                            <span>
-                              Bloqueio · {item.dados.motivo} ·{" "}
-                              {profissionais.find((p) => p.id === item.dados.profissionalId)?.nome}
-                            </span>
-                          </div>
-                        )}
+      <div className="space-y-6">
+        {porDia.map(([dia, itens]) => (
+          <Card key={dia}>
+            <CardContent>
+              <h3 className="mb-3 text-sm font-semibold capitalize text-muted">
+                {new Date(`${dia}T00:00:00`).toLocaleDateString("pt-BR", {
+                  weekday: "long",
+                  day: "2-digit",
+                  month: "long",
+                })}
+              </h3>
+              <div className="divide-y divide-border">
+                {itens.map((item) => (
+                  <div key={item.tipo + item.dados.id} className="flex items-center justify-between gap-3 py-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-20 shrink-0 text-sm font-medium">
+                        {formatTime(item.inicio)}–{formatTime(item.fim)}
                       </div>
                       {item.tipo === "agendamento" ? (
-                        <div className="flex items-center gap-3">
-                          <span className="text-sm">{formatCurrency(item.dados.valor)}</span>
-                          <Badge tone={statusAgendamentoTone(item.dados.status)}>
-                            {statusAgendamentoLabel(item.dados.status)}
-                          </Badge>
+                        <div>
+                          <p className="text-sm font-medium">{item.dados.clienteNome}</p>
+                          <p className="text-xs text-muted">
+                            {nomeServico(item.dados.servicoId)} ·{" "}
+                            {profissionais.find((p) => p.id === item.dados.profissionalId)?.nome}
+                          </p>
+                        </div>
+                      ) : item.tipo === "extra" ? (
+                        <div className="flex items-center gap-2 text-sm text-muted">
+                          <Clock className="h-4 w-4" />
+                          <span>
+                            Horário extra · {profissionais.find((p) => p.id === item.dados.profissionalId)?.nome}
+                          </span>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-2">
-                          <Badge tone={item.tipo === "extra" ? "accent" : "neutral"}>
-                            {item.tipo === "extra" ? "Aberto" : "Bloqueado"}
-                          </Badge>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            title="Remover"
-                            aria-label="Remover"
-                            onClick={() => remover(item)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                        <div className="flex items-center gap-2 text-sm text-muted">
+                          <Ban className="h-4 w-4" />
+                          <span>
+                            Bloqueio · {item.dados.motivo} ·{" "}
+                            {profissionais.find((p) => p.id === item.dados.profissionalId)?.nome}
+                          </span>
                         </div>
                       )}
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-          {porDia.length === 0 && (
-            <div className="py-16 text-center text-muted">Nenhum item de agenda para este filtro.</div>
-          )}
-        </div>
-      )}
+                    {item.tipo === "agendamento" ? (
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm">{formatCurrency(item.dados.valor)}</span>
+                        <Badge tone={statusAgendamentoTone(item.dados.status)}>
+                          {statusAgendamentoLabel(item.dados.status)}
+                        </Badge>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <Badge tone={item.tipo === "extra" ? "accent" : "neutral"}>
+                          {item.tipo === "extra" ? "Aberto" : "Bloqueado"}
+                        </Badge>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          title="Remover"
+                          aria-label="Remover"
+                          onClick={() => remover(item)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+        {porDia.length === 0 && (
+          <div className="py-16 text-center text-muted">Nenhum item de agenda para este filtro.</div>
+        )}
+      </div>
 
       {extraAberto && (
         <HorarioExtraModal
@@ -223,7 +209,7 @@ export default function AgendaPage() {
           onClose={() => setExtraAberto(false)}
           onCriado={() => {
             setExtraAberto(false);
-            carregar();
+            recarregar();
           }}
         />
       )}
@@ -233,7 +219,7 @@ export default function AgendaPage() {
         profissionais={profissionais}
         onCriado={() => {
           setModalAberto(false);
-          carregar();
+          recarregar();
         }}
       />
     </div>

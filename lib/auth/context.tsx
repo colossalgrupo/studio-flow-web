@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { apiConfigurada, SESSAO_EXPIRADA_EVENT } from "@/lib/api/client";
+import { ApiError, apiConfigurada, SESSAO_EXPIRADA_EVENT } from "@/lib/api/client";
 import { getToken, getUsuarioSalvo, limparSessao, salvarSessao } from "@/lib/auth/storage";
 import type { Usuario } from "@/lib/types";
 import { login as loginService, logout as logoutService, obterUsuarioLogado } from "@/services/auth";
@@ -48,8 +48,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         try {
           const usuarioAtualizado = await obterUsuarioLogado();
           if (!cancelado) setUsuario(usuarioAtualizado);
-        } catch {
-          if (!cancelado) limparSessao();
+        } catch (erro) {
+          if (!cancelado) {
+            // Servidor fora do ar não encerra a sessão: a tela mostra o erro e deixa tentar de novo.
+            const servidorFalhou = erro instanceof ApiError && (erro.status === 0 || erro.status >= 500);
+            if (servidorFalhou) setUsuario(usuarioSalvo);
+            else limparSessao();
+          }
         }
       } else {
         setUsuario(usuarioSalvo);

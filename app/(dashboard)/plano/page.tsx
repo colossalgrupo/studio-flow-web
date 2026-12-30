@@ -1,38 +1,31 @@
 "use client";
 
 import { Check, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { descreverEstabelecimentos } from "@/lib/planos";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn, formatCurrency, formatPercent } from "@/lib/utils";
-import type { Plano, PlanoId } from "@/lib/types";
+import type { PlanoId } from "@/lib/types";
 import { listarPlanos, obterPlanoAtual, trocarPlano } from "@/services/plans";
 import { obterAssinatura, type Assinatura } from "@/services/subscription";
 import { AssinaturaCard } from "./assinatura-card";
 import { Carregando } from "@/components/mascote/carregando";
+import { FalhaAoCarregar } from "@/components/mascote/falha";
+import { useCarregamento } from "@/lib/use-carregamento";
+
+function buscar() {
+  return Promise.all([listarPlanos(), obterPlanoAtual(), obterAssinatura()]);
+}
 
 export default function PlanoPage() {
-  const [planos, setPlanos] = useState<Plano[]>([]);
-  const [planoAtual, setPlanoAtual] = useState<Plano | null>(null);
-  const [assinatura, setAssinatura] = useState<Assinatura | null>(null);
-  const [carregando, setCarregando] = useState(true);
+  const { dados, setDados, carregando, falha, recarregar } = useCarregamento(buscar);
   const [trocando, setTrocando] = useState<PlanoId | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-
-  function carregar() {
-    setCarregando(true);
-    Promise.all([listarPlanos(), obterPlanoAtual(), obterAssinatura()]).then(([p, atual, minha]) => {
-      setAssinatura(minha);
-      setPlanos(p);
-      setPlanoAtual(atual);
-      setCarregando(false);
-    });
-  }
-
-  useEffect(carregar, []);
+  const [planos, planoAtual, assinatura] = dados ?? [[], null, null];
+  const setAssinatura = (nova: Assinatura | null) => setDados((d) => d && [d[0], d[1], nova]);
 
   async function onTrocarPlano(id: PlanoId) {
     setTrocando(id);
@@ -41,17 +34,16 @@ export default function PlanoPage() {
       const novo = await trocarPlano(id);
       // Recarrega para o menu mostrar o que o novo plano permite.
       if (novo.limiteEstabelecimentos !== planoAtual?.limiteEstabelecimentos) window.location.reload();
-      setPlanoAtual(novo);
-      setAssinatura(await obterAssinatura());
+      const minha = await obterAssinatura();
+      setDados((d) => d && [d[0], novo, minha]);
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Não foi possível trocar de plano.");
     }
     setTrocando(null);
   }
 
-  if (carregando || !planoAtual) {
-    return <Carregando className="h-64" />;
-  }
+  if (carregando) return <Carregando className="h-96" />;
+  if (falha || !planoAtual) return <FalhaAoCarregar erro={falha} onTentarDeNovo={recarregar} />;
 
   // Quem tem pagamento a resolver vê a assinatura no topo; quem está em dia vê primeiro o plano.
   const precisaPagar = Boolean(

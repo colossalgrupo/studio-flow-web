@@ -1,7 +1,7 @@
 "use client";
 
 import { CreditCard, Loader2, QrCode, Wallet } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
 import { Badge } from "@/components/ui/badge";
@@ -10,10 +10,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { statusRepasseLabel, statusRepasseTone } from "@/lib/status";
 import { cn, formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
-import type { Profissional, Repasse, Transacao } from "@/lib/types";
+import type { Transacao } from "@/lib/types";
 import { listarRepasses, listarTransacoes, marcarRepasseComoRealizado } from "@/services/financial";
 import { listarProfissionais } from "@/services/professionals";
 import { Carregando } from "@/components/mascote/carregando";
+import { FalhaAoCarregar } from "@/components/mascote/falha";
+import { useCarregamento } from "@/lib/use-carregamento";
 
 const TIPO_LABEL: Record<Transacao["tipo"], string> = {
   pix: "Pix",
@@ -21,26 +23,19 @@ const TIPO_LABEL: Record<Transacao["tipo"], string> = {
   cartao_debito: "Cartão de débito",
 };
 
+function buscar() {
+  return Promise.all([listarTransacoes(), listarRepasses(), listarProfissionais()]);
+}
+
 export default function FinanceiroPage() {
   const [aba, setAba] = useState<"extrato" | "repasses">("extrato");
-  const [transacoes, setTransacoes] = useState<Transacao[]>([]);
-  const [repasses, setRepasses] = useState<Repasse[]>([]);
-  const [profissionais, setProfissionais] = useState<Profissional[]>([]);
-  const [carregando, setCarregando] = useState(true);
+  const { dados, setDados, carregando, falha, recarregar } = useCarregamento(buscar);
   const [processando, setProcessando] = useState<string | null>(null);
   const [erroRepasse, setErroRepasse] = useState<string | null>(null);
 
-  function carregar() {
-    setCarregando(true);
-    Promise.all([listarTransacoes(), listarRepasses(), listarProfissionais()]).then(([t, r, p]) => {
-      setTransacoes(t);
-      setRepasses(r);
-      setProfissionais(p);
-      setCarregando(false);
-    });
-  }
-
-  useEffect(carregar, []);
+  if (carregando) return <Carregando className="h-96" />;
+  if (falha || !dados) return <FalhaAoCarregar erro={falha} onTentarDeNovo={recarregar} />;
+  const [transacoes, repasses, profissionais] = dados;
 
   const nomeProfissional = (id: string) => profissionais.find((p) => p.id === id)?.nome ?? "—";
 
@@ -53,7 +48,8 @@ export default function FinanceiroPage() {
     setErroRepasse(null);
     try {
       await marcarRepasseComoRealizado(id);
-      setRepasses(await listarRepasses());
+      const atualizados = await listarRepasses();
+      setDados((d) => d && [d[0], atualizados, d[2]]);
     } catch (err) {
       setErroRepasse(err instanceof Error ? err.message : "Não foi possível fazer o repasse.");
     } finally {
@@ -100,9 +96,7 @@ export default function FinanceiroPage() {
 
       <Card>
         <CardContent className="p-0">
-          {carregando ? (
-            <Carregando />
-          ) : aba === "extrato" ? (
+          {aba === "extrato" ? (
             <Table>
               <Thead>
                 <Tr>

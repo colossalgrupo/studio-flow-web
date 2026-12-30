@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,8 @@ import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { formatCurrency } from "@/lib/utils";
 import { excluirCupom, listarCupons, type Cupom } from "@/services/platform";
 import { CupomModal } from "./cupom-modal";
+import { Carregando } from "@/components/mascote/carregando";
+import { FalhaAoCarregar } from "@/components/mascote/falha";
 
 const desconto = (c: Cupom) => (c.tipo === "PERCENTUAL" ? `${c.valor.toLocaleString("pt-BR")}%` : formatCurrency(c.valor));
 const duracao = (meses: number | null) => (meses === null ? "Todas" : meses === 1 ? "1 mensalidade" : `${meses} mensalidades`);
@@ -58,10 +60,19 @@ export default function CuponsPage() {
         }
       />
 
-      {erro && <p className="mb-4 rounded-lg bg-danger/10 p-3 text-sm text-danger">{erro}</p>}
+      {erro && cupons && <p className="mb-4 rounded-lg bg-danger/10 p-3 text-sm text-danger">{erro}</p>}
 
       {!cupons ? (
-        !erro && <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted" />
+        erro ? (
+          <FalhaAoCarregar
+            onTentarDeNovo={() => {
+              setErro(null);
+              void carregar();
+            }}
+          />
+        ) : (
+          <Carregando />
+        )
       ) : (
         <Card>
           <CardContent className="p-0">

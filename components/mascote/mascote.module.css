@@ -4,6 +4,8 @@
 
 /* só nas partes animadas: nas demais isso deslocaria o atributo transform do SVG */
 .pulo,
+.balanco,
+.gota,
 .sombra,
 .aceno,
 .broto,
@@ -20,6 +22,13 @@
 }
 .svg .pulo {
   transform-origin: 50% 100%;
+}
+.svg .balanco {
+  transform-origin: 50% 100%;
+  animation: balanco 3s ease-in-out infinite;
+}
+.gota {
+  animation: gota 2.2s ease-in infinite;
 }
 .sombra {
   animation: sombra 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
@@ -65,6 +74,15 @@
   20% { transform: translateY(-3px) scale(0.97, 1.03); }
   50% { transform: translateY(-20px) scale(1, 1); }
   80% { transform: translateY(-3px) scale(0.97, 1.03); }
+}
+@keyframes balanco {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+@keyframes gota {
+  0% { transform: translateY(-4px); opacity: 0; }
+  25%, 70% { opacity: 1; }
+  100% { transform: translateY(16px); opacity: 0; }
 }
 @keyframes sombra {
   0%, 100% { transform: scale(1.08); }

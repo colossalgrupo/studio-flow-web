@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, MessageCircle, MessagesSquare, Pencil, Plus } from "lucide-react";
+import { MessageCircle, MessagesSquare, Pencil, Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,8 @@ import { ConversaModal } from "./conversa-modal";
 import { InteressadoModal } from "./interessado-modal";
 import { Metas } from "./metas";
 import { STATUS } from "./status";
+import { Carregando } from "@/components/mascote/carregando";
+import { FalhaAoCarregar } from "@/components/mascote/falha";
 
 const telefoneLegivel = (telefone: string) =>
   telefone.startsWith("55") && telefone.length >= 12 ? formatarTelefone(telefone.slice(2)) : `+${telefone}`;
@@ -64,10 +66,19 @@ export default function InteressadosPage() {
         }
       />
 
-      {erro && <p className="mb-4 rounded-lg bg-danger/10 p-3 text-sm text-danger">{erro}</p>}
+      {erro && dados && <p className="mb-4 rounded-lg bg-danger/10 p-3 text-sm text-danger">{erro}</p>}
 
       {!dados ? (
-        !erro && <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted" />
+        erro ? (
+          <FalhaAoCarregar
+            onTentarDeNovo={() => {
+              setErro(null);
+              void carregar();
+            }}
+          />
+        ) : (
+          <Carregando />
+        )
       ) : (
         <>
           <Metas resumo={dados.resumo} />

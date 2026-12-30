@@ -10,13 +10,14 @@ import { EstabelecimentoSwitcher } from "@/components/estabelecimento-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/lib/auth/context";
 import { obterAssinatura } from "@/services/subscription";
-import { TelaCarregando } from "@/components/mascote/carregando";
+import { Carregando, TelaCarregando } from "@/components/mascote/carregando";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { usuario, carregando, autenticado, sair } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [menuAberto, setMenuAberto] = useState(false);
+  const [acessoConferido, setAcessoConferido] = useState(false);
 
   useEffect(() => {
     if (!carregando && !autenticado) {
@@ -38,7 +39,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (!temNegocio || pathname === "/plano") return;
     let cancelado = false;
     obterAssinatura().then((assinatura) => {
-      if (!cancelado && assinatura?.bloqueada) router.replace("/plano");
+      if (cancelado) return;
+      if (assinatura?.bloqueada) router.replace("/plano");
+      else setAcessoConferido(true);
     });
     return () => {
       cancelado = true;
@@ -109,7 +112,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </button>
           </div>
         </header>
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          {acessoConferido || pathname === "/plano" ? children : <Carregando className="h-96" />}
+        </main>
       </div>
     </div>
   );
