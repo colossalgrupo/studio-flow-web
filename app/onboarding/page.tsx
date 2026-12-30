@@ -13,6 +13,7 @@ import { buscarCep, formatarCep } from "@/lib/cep";
 import { formatarCpfCnpj, validarCpfCnpj } from "@/lib/documento";
 import { formatarTelefone } from "@/lib/telefone";
 import { criarEstabelecimento } from "@/services/establishment";
+import { obterGestao } from "@/services/hours";
 import { obterAssinatura } from "@/services/subscription";
 import type { CategoriaEstabelecimento, TipoEmpresa } from "@/lib/types";
 
@@ -153,13 +154,19 @@ function Onboarding() {
         companyType: ehCnpj ? companyType : undefined,
         telefone,
       });
+      if (adicionando) definirEstabelecimentoAtivo(criado.id);
+      // Sem conta de recebimento, abre direto na tela que mostra o motivo e permite tentar de novo.
+      const semConta = await obterGestao().then(
+        (g) => g.contaRecebimento === false,
+        () => false,
+      );
+      const destino = semConta ? "/estabelecimento" : "/dashboard";
       if (adicionando) {
-        definirEstabelecimentoAtivo(criado.id);
-        window.location.assign("/dashboard");
+        window.location.assign(destino);
         return;
       }
       await atualizarUsuario();
-      router.replace("/dashboard");
+      router.replace(destino);
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Não foi possível criar o estabelecimento.");
       setEnviando(false);

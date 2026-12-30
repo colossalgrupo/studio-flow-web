@@ -24,6 +24,7 @@ export default function EstabelecimentoPage() {
   const [funcionamento, setFuncionamento] = useState<Intervalo[]>([]);
   const [politica, setPolitica] = useState<PoliticaCancelamento>(SUGESTAO);
   const [semConta, setSemConta] = useState(false);
+  const [motivoSemConta, setMotivoSemConta] = useState<string | null>(null);
   const [politicaSalva, setPoliticaSalva] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [falhou, setFalhou] = useState(false);
@@ -35,6 +36,7 @@ export default function EstabelecimentoPage() {
       .then((g) => {
         setFuncionamento(g.funcionamento);
         setSemConta(g.contaRecebimento === false);
+        setMotivoSemConta(g.contaRecebimentoMotivo ?? null);
         if (g.politicaCancelamento) {
           setPolitica(g.politicaCancelamento);
           setPoliticaSalva(true);
@@ -68,7 +70,7 @@ export default function EstabelecimentoPage() {
   return (
     <div>
       <PageHeader title="Estabelecimento" description="Horário de funcionamento e regras de cancelamento" />
-      {semConta && <ContaRecebimento onCriada={() => setSemConta(false)} />}
+      {semConta && <ContaRecebimento motivo={motivoSemConta} onCriada={() => setSemConta(false)} />}
       {carregando ? (
         <div className="flex h-40 items-center justify-center text-muted">
           <Loader2 className="h-5 w-5 animate-spin" />

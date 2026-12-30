@@ -10,7 +10,7 @@ import { formatarTelefone } from "@/lib/telefone";
 import { criarContaRecebimento } from "@/services/hours";
 
 /** Aparece para quem ficou sem conta de recebimento no cadastro. */
-export function ContaRecebimento({ onCriada }: { onCriada: () => void }) {
+export function ContaRecebimento({ motivo, onCriada }: { motivo?: string | null; onCriada: () => void }) {
   const [cpfCnpj, setCpfCnpj] = useState("");
   const [dataNascimento, setDataNascimento] = useState("");
   const [companyType, setCompanyType] = useState("");
@@ -52,6 +52,7 @@ export function ContaRecebimento({ onCriada }: { onCriada: () => void }) {
             Este estabelecimento ainda não pode receber pagamentos pelo app. Deixe em branco o que quiser aproveitar do
             cadastro. O CPF/CNPJ e o e-mail não podem estar em outra conta Asaas.
           </p>
+          {motivo && <p className="mb-3 text-sm text-danger">A conta não foi criada no cadastro. {motivo}</p>}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="CPF ou CNPJ">
               <Input value={cpfCnpj} maxLength={18} onChange={(e) => setCpfCnpj(formatarCpfCnpj(e.target.value))} />

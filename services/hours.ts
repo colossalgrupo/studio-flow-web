@@ -14,6 +14,8 @@ export interface GestaoEstabelecimento {
   politicaCancelamento: PoliticaCancelamento | null;
   /** Só leitura. */
   contaRecebimento?: boolean;
+  /** Só leitura: por que a conta não foi criada. */
+  contaRecebimentoMotivo?: string | null;
 }
 
 export interface HorarioExtra {
