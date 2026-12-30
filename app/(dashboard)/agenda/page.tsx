@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Clock, Loader2, Plus, Trash2 } from "lucide-react";
+import { Ban, Clock, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,7 @@ import { listarAgendamentos, listarBloqueios, removerBloqueio } from "@/services
 import { listarServicos } from "@/services/services";
 import { HorarioExtraModal } from "./horario-extra-modal";
 import { NovoBloqueioModal } from "./novo-bloqueio-modal";
+import { Carregando } from "@/components/mascote/carregando";
 
 type ItemAgenda =
   | { tipo: "agendamento"; inicio: string; fim: string; dados: Agendamento }
@@ -135,9 +136,7 @@ export default function AgendaPage() {
       {erro && <p className="mb-4 text-sm text-danger">{erro}</p>}
 
       {carregando ? (
-        <div className="flex h-40 items-center justify-center text-muted">
-          <Loader2 className="h-5 w-5 animate-spin" />
-        </div>
+        <Carregando />
       ) : (
         <div className="space-y-6">
           {porDia.map(([dia, itens]) => (

@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheck2, Loader2, TrendingUp, Users, Wallet } from "lucide-react";
+import { CalendarCheck2, TrendingUp, Users, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { RevenueChart } from "@/components/revenue-chart";
@@ -15,6 +15,7 @@ import { listarProfissionais } from "@/services/professionals";
 import { listarServicos } from "@/services/services";
 import type { Agendamento, DashboardResumo, Profissional, Servico } from "@/lib/types";
 import { statusAgendamentoTone, statusAgendamentoLabel } from "@/lib/status";
+import { Carregando } from "@/components/mascote/carregando";
 
 export default function DashboardPage() {
   const [resumo, setResumo] = useState<DashboardResumo | null>(null);
@@ -36,11 +37,7 @@ export default function DashboardPage() {
   }, []);
 
   if (carregando || !resumo) {
-    return (
-      <div className="flex h-64 items-center justify-center text-muted">
-        <Loader2 className="h-5 w-5 animate-spin" />
-      </div>
-    );
+    return <Carregando className="h-64" />;
   }
 
   const proximos = agendamentos

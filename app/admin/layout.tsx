@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/lib/auth/context";
 import { cn } from "@/lib/utils";
+import { TelaCarregando } from "@/components/mascote/carregando";
 
 /** Áreas do painel da plataforma. Novas seções entram aqui. */
 const SECOES = [
@@ -29,7 +30,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (carregando || !usuario?.admin) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background text-muted">Carregando painel…</div>
+      <TelaCarregando />
     );
   }
 

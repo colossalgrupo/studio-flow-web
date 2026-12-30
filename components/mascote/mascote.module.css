@@ -1,0 +1,111 @@
+.svg {
+  overflow: visible;
+}
+
+/* só nas partes animadas: nas demais isso deslocaria o atributo transform do SVG */
+.pulo,
+.sombra,
+.aceno,
+.broto,
+.olhos,
+.flutua,
+.ponteiroHora,
+.ponteiroMinuto {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.pulo {
+  animation: pulo 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.svg .pulo {
+  transform-origin: 50% 100%;
+}
+.sombra {
+  animation: sombra 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.svg .aceno {
+  transform-origin: 0% 100%;
+  animation: aceno 1.2s ease-in-out infinite;
+}
+.svg .broto {
+  transform-origin: 0% 100%;
+  animation: broto 1.2s ease-in-out infinite;
+}
+.olhos {
+  animation: piscar 3.6s infinite;
+}
+.flutua {
+  animation: flutua 3.2s ease-in-out infinite;
+}
+.dia {
+  fill: #b5e5c5;
+  animation: marcar 2.4s infinite;
+}
+.svg .ponteiroMinuto {
+  transform-origin: 50% 100%;
+  animation: girar 2.4s linear infinite;
+}
+.svg .ponteiroHora {
+  transform-origin: 0% 50%;
+  animation: girar 14.4s linear infinite;
+}
+.check {
+  stroke-dasharray: 1;
+  animation: desenhar 2.4s ease-out infinite;
+}
+
+/* só aparece se o carregamento passar de um instante, para não piscar na tela */
+.entrada {
+  animation: entrar 0.3s ease-out 0.15s both;
+}
+
+@keyframes pulo {
+  0%, 100% { transform: translateY(0) scale(1.06, 0.94); }
+  20% { transform: translateY(-3px) scale(0.97, 1.03); }
+  50% { transform: translateY(-20px) scale(1, 1); }
+  80% { transform: translateY(-3px) scale(0.97, 1.03); }
+}
+@keyframes sombra {
+  0%, 100% { transform: scale(1.08); }
+  50% { transform: scale(0.68); }
+}
+@keyframes aceno {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(14deg); }
+}
+@keyframes broto {
+  0%, 100% { transform: rotate(14deg); }
+  50% { transform: rotate(-12deg); }
+}
+@keyframes piscar {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes flutua {
+  0%, 100% { transform: translateY(-5px); }
+  50% { transform: translateY(5px); }
+}
+@keyframes marcar {
+  0%, 10% { fill: #b5e5c5; }
+  20%, 80% { fill: #e5a445; }
+  95%, 100% { fill: #b5e5c5; }
+}
+@keyframes girar {
+  to { transform: rotate(360deg); }
+}
+@keyframes desenhar {
+  0% { stroke-dashoffset: 1; }
+  35%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes entrar {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .svg *,
+  .entrada {
+    animation: none !important;
+  }
+}

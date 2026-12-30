@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Pencil, Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,7 @@ import type { Profissional, Servico } from "@/lib/types";
 import { listarProfissionais } from "@/services/professionals";
 import { listarServicos } from "@/services/services";
 import { NovoServicoModal } from "./novo-servico-modal";
+import { Carregando } from "@/components/mascote/carregando";
 
 export default function ServicosPage() {
   const [servicos, setServicos] = useState<Servico[]>([]);
@@ -55,9 +56,7 @@ export default function ServicosPage() {
       <Card>
         <CardContent className="p-0">
           {carregando ? (
-            <div className="flex h-40 items-center justify-center text-muted">
-              <Loader2 className="h-5 w-5 animate-spin" />
-            </div>
+            <Carregando />
           ) : (
             <Table>
               <Thead>

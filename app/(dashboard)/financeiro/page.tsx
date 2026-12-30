@@ -13,6 +13,7 @@ import { cn, formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
 import type { Profissional, Repasse, Transacao } from "@/lib/types";
 import { listarRepasses, listarTransacoes, marcarRepasseComoRealizado } from "@/services/financial";
 import { listarProfissionais } from "@/services/professionals";
+import { Carregando } from "@/components/mascote/carregando";
 
 const TIPO_LABEL: Record<Transacao["tipo"], string> = {
   pix: "Pix",
@@ -100,9 +101,7 @@ export default function FinanceiroPage() {
       <Card>
         <CardContent className="p-0">
           {carregando ? (
-            <div className="flex h-40 items-center justify-center text-muted">
-              <Loader2 className="h-5 w-5 animate-spin" />
-            </div>
+            <Carregando />
           ) : aba === "extrato" ? (
             <Table>
               <Thead>
