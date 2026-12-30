@@ -53,6 +53,14 @@ export default function PlanoPage() {
     return <Carregando className="h-64" />;
   }
 
+  // Quem tem pagamento a resolver vê a assinatura no topo; quem está em dia vê primeiro o plano.
+  const precisaPagar = Boolean(
+    assinatura && (assinatura.bloqueada || !(assinatura.pixAutorizado || assinatura.cartaoCadastrado)),
+  );
+  const cartaoDaAssinatura = assinatura?.cobrancaAtiva && (
+    <AssinaturaCard assinatura={assinatura} onMudar={setAssinatura} />
+  );
+
   return (
     <div>
       <PageHeader title="Plano de assinatura" description="Compare e troque de plano quando quiser" />
@@ -64,7 +72,7 @@ export default function PlanoPage() {
         </p>
       )}
 
-      {assinatura?.cobrancaAtiva && <AssinaturaCard assinatura={assinatura} onMudar={setAssinatura} />}
+      {precisaPagar && cartaoDaAssinatura}
 
       <Card className="mb-6 border-accent/40">
         <CardContent className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -79,6 +87,14 @@ export default function PlanoPage() {
               {formatPercent(planoAtual.taxaPlataforma)} ·{" "}
               {planoAtual.limiteProfissionais ? `até ${planoAtual.limiteProfissionais} profissionais` : "profissionais ilimitados"}
             </p>
+            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+              {planoAtual.beneficios.map((b) => (
+                <li key={b} className="flex items-center gap-2 text-sm">
+                  <Check className="h-4 w-4 shrink-0 text-accent" />
+                  <span>{b}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </CardContent>
       </Card>
@@ -143,6 +159,8 @@ export default function PlanoPage() {
           );
         })}
       </div>
+
+      {!precisaPagar && <div className="mt-6">{cartaoDaAssinatura}</div>}
     </div>
   );
 }
