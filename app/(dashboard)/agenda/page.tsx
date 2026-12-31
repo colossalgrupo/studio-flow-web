@@ -15,6 +15,7 @@ import { listarAgendamentos, listarBloqueios, removerBloqueio } from "@/services
 import { listarServicos } from "@/services/services";
 import { HorarioExtraModal } from "./horario-extra-modal";
 import { NovoBloqueioModal } from "./novo-bloqueio-modal";
+import { PedidosBloqueio } from "./pedidos-bloqueio";
 import { Carregando } from "@/components/mascote/carregando";
 import { FalhaAoCarregar } from "@/components/mascote/falha";
 import { useCarregamento } from "@/lib/use-carregamento";
@@ -55,7 +56,9 @@ export default function AgendaPage() {
         .filter((a) => a.status !== "cancelado")
         .filter((a) => profissionalId === "todos" || a.profissionalId === profissionalId)
         .map((a): ItemAgenda => ({ tipo: "agendamento", inicio: a.inicio, fim: a.fim, dados: a })),
+      // Pedido pendente fica no alto da página; recusado não bloqueia nada.
       ...bloqueios
+        .filter((b) => (b.situacao ?? "APROVADO") === "APROVADO")
         .filter((b) => profissionalId === "todos" || b.profissionalId === profissionalId)
         .map((b): ItemAgenda => ({ tipo: "bloqueio", inicio: b.inicio, fim: b.fim, dados: b })),
       ...extras
@@ -73,7 +76,11 @@ export default function AgendaPage() {
 
   if (carregando) return <Carregando className="h-96" />;
   if (falha || !dados) return <FalhaAoCarregar erro={falha} onTentarDeNovo={recarregar} />;
-  const [profissionais, servicos] = dados;
+  const [profissionais, servicos, , bloqueios] = dados;
+  const agora = new Date();
+  const pedidos = bloqueios
+    .filter((b) => b.situacao === "PENDENTE" && new Date(b.fim) > agora)
+    .sort((a, b) => a.inicio.localeCompare(b.inicio));
   const nomeServico = (id: string) => servicos.find((s) => s.id === id)?.nome ?? "—";
 
   return (
@@ -94,6 +101,8 @@ export default function AgendaPage() {
           </div>
         }
       />
+
+      <PedidosBloqueio pedidos={pedidos} profissionais={profissionais} onRespondido={recarregar} />
 
       <div className="mb-4 flex flex-wrap gap-2">
         <button

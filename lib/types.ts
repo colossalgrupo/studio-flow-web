@@ -115,6 +115,8 @@ export interface BloqueioAgenda {
   inicio: string;
   fim: string;
   motivo: string;
+  /** Ausente nos bloqueios criados aqui sem API: valem como aprovados. */
+  situacao?: "PENDENTE" | "APROVADO" | "RECUSADO";
 }
 
 export type StatusRepasse = "pendente" | "aguardando" | "realizado";
