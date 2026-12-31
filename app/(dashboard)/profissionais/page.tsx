@@ -1,7 +1,7 @@
 "use client";
 
 import { Ban, Clock, Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -12,8 +12,10 @@ import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { statusProfissionalLabel, statusProfissionalTone } from "@/lib/status";
 import type { Profissional } from "@/lib/types";
 import { listarProfissionais } from "@/services/professionals";
+import { listarConvites, type Convites } from "@/services/convites";
 import { HorarioExtraModal } from "../agenda/horario-extra-modal";
 import { NovoBloqueioModal } from "../agenda/novo-bloqueio-modal";
+import { ConviteApp } from "./convite-app";
 import { ExcluirProfissionalModal } from "./excluir-profissional-modal";
 import { ProfissionalDetalhesModal } from "./profissional-detalhes-modal";
 import { ProfissionalFormModal } from "./profissional-form-modal";
@@ -29,6 +31,17 @@ export default function ProfissionaisPage() {
   const { dados, carregando, falha, recarregar } = useCarregamento(listarProfissionais);
   const [busca, setBusca] = useState("");
   const [acao, setAcao] = useState<Acao | null>(null);
+
+  const [convites, setConvites] = useState<Convites | null>(null);
+
+  const carregarConvites = useCallback(() => {
+    listarConvites().then(setConvites);
+  }, []);
+
+  // Recarrega junto com a lista: cadastrar ou editar pode mandar um convite novo.
+  useEffect(() => {
+    if (dados) carregarConvites();
+  }, [dados, carregarConvites]);
 
   // Referência estável: o modal de bloqueio reinicia o formulário quando a lista muda.
   const bloqueioDe = useMemo(() => (acao?.tipo === "bloquear" ? [acao.profissional] : []), [acao]);
@@ -114,6 +127,14 @@ export default function ProfissionaisPage() {
                     <Badge tone={statusProfissionalTone(p.status)}>
                       {statusProfissionalLabel(p.status)}
                     </Badge>
+                    {convites?.disponivel && p.status === "ativo" && convites.situacoes[p.id] && (
+                      <ConviteApp
+                        profissionalId={p.id}
+                        nome={p.nome}
+                        situacao={convites.situacoes[p.id]}
+                        onEnviado={carregarConvites}
+                      />
+                    )}
                   </Td>
                   <Td>
                     <div className="flex justify-end gap-1">
