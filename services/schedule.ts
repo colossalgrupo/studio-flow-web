@@ -31,6 +31,7 @@ interface BackendBloqueio {
   inicio: string;
   fim: string;
   motivo: string;
+  situacao?: BloqueioAgenda["situacao"];
 }
 
 const STATUS_BACKEND_PARA_FRONT: Record<BackendStatusAgendamento, StatusAgendamento> = {
@@ -61,7 +62,7 @@ function paraAgendamento(a: BackendAgendamentoDetalhado): Agendamento {
 }
 
 function paraBloqueio(b: BackendBloqueio): BloqueioAgenda {
-  return { id: b.id, profissionalId: b.profissionalId, inicio: b.inicio, fim: b.fim, motivo: b.motivo };
+  return { id: b.id, profissionalId: b.profissionalId, inicio: b.inicio, fim: b.fim, motivo: b.motivo, situacao: b.situacao };
 }
 
 export async function listarAgendamentos(): Promise<Agendamento[]> {
@@ -91,6 +92,18 @@ export async function criarBloqueio(input: NovoBloqueioInput): Promise<BloqueioA
   const novo: BloqueioAgenda = { ...input, id: `b${Date.now()}` };
   bloqueios = [novo, ...bloqueios];
   return delay(novo);
+}
+
+export async function responderPedidoBloqueio(id: string, aprovar: boolean, resposta?: string): Promise<void> {
+  if (apiConfigurada()) {
+    await apiFetch<unknown>(`/bloqueios/${id}/${aprovar ? "aprovar" : "recusar"}`, {
+      method: "POST",
+      body: { resposta },
+    });
+    return;
+  }
+  bloqueios = bloqueios.map((b) => (b.id === id ? { ...b, situacao: aprovar ? "APROVADO" : "RECUSADO" } : b));
+  return delay(undefined);
 }
 
 export async function removerBloqueio(id: string): Promise<void> {
