@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { LogOut, TicketPercent, Users } from "lucide-react";
+import { LogOut, Smartphone, TicketPercent, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -13,6 +13,7 @@ import { TelaCarregando } from "@/components/mascote/carregando";
 /** Áreas do painel da plataforma. Novas seções entram aqui. */
 const SECOES = [
   { href: "/admin", label: "Interessados", icon: Users },
+  { href: "/admin/testadores", label: "Testadores", icon: Smartphone },
   { href: "/admin/cupons", label: "Cupons", icon: TicketPercent },
 ];
 
