@@ -12,3 +12,7 @@ export function formatarTelefone(valorDigitado: string): string {
   if (numero.length <= tamanhoPrefixo) return `(${ddd}) ${numero}`;
   return `(${ddd}) ${numero.slice(0, tamanhoPrefixo)}-${numero.slice(tamanhoPrefixo)}`;
 }
+
+/** Número salvo só com dígitos e código do país, como o do WhatsApp. */
+export const telefoneLegivel = (telefone: string) =>
+  telefone.startsWith("55") && telefone.length >= 12 ? formatarTelefone(telefone.slice(2)) : `+${telefone}`;

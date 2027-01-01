@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/input";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
-import { formatarTelefone } from "@/lib/telefone";
+import { telefoneLegivel } from "@/lib/telefone";
 import { formatDate } from "@/lib/utils";
 import { listarInteressados, obterResumo, type Interessado, type Resumo } from "@/services/platform";
 import { ConversaModal } from "./conversa-modal";
@@ -17,9 +17,6 @@ import { Metas } from "./metas";
 import { STATUS } from "./status";
 import { Carregando } from "@/components/mascote/carregando";
 import { FalhaAoCarregar } from "@/components/mascote/falha";
-
-const telefoneLegivel = (telefone: string) =>
-  telefone.startsWith("55") && telefone.length >= 12 ? formatarTelefone(telefone.slice(2)) : `+${telefone}`;
 
 export default function InteressadosPage() {
   const [dados, setDados] = useState<{ interessados: Interessado[]; resumo: Resumo } | null>(null);

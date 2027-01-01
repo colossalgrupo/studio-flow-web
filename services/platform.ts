@@ -56,6 +56,24 @@ export const salvarInteressado = (id: string | null, dados: DadosInteressado) =>
 
 export const obterConversa = (id: string) => apiFetch<Mensagem[]>(`/admin/interessados/${id}/conversa`);
 
+export type TipoTestador = "CLIENTE" | "PROFISSIONAL" | "AMBOS";
+
+/** Quem pediu à Ana, no WhatsApp, para testar os apps. */
+export interface Testador {
+  id: string;
+  telefone: string;
+  nome: string;
+  email: string;
+  tipo: TipoTestador;
+  convidado: boolean;
+  criadoEm: string;
+}
+
+export const listarTestadores = () => apiFetch<Testador[]>("/admin/testadores");
+
+export const marcarConvite = (id: string, convidado: boolean) =>
+  apiFetch<Testador>(`/admin/testadores/${id}/convite`, { method: "PUT", body: { convidado } });
+
 export type TipoDesconto = "PERCENTUAL" | "VALOR";
 
 export interface DadosCupom {
